@@ -14,9 +14,9 @@ public sealed class EditorCommandLineTests(EditorSession session)
         session.OnUIThread(() =>
         {
             string[] args = useExample ? ["--model", "Example.stl"] : [];
-            int result = EditorCommandLine.Run(args, model =>
+            int result = EditorCommandLine.Run(args, (model, project) =>
             {
-                var window = new MainWindow(model);
+                var window = new MainWindow(model, project);
                 try
                 {
                     var workspace = Assert.IsType<WorkspaceViewModel>(window.DataContext);
@@ -47,7 +47,7 @@ public sealed class EditorCommandLineTests(EditorSession session)
         try
         {
             File.Copy(Path.Combine(AppContext.BaseDirectory, "Example.stl"), path);
-            int result = EditorCommandLine.Run([$"--model={path}"], model =>
+            int result = EditorCommandLine.Run([$"--model={path}"], (model, _) =>
             {
                 Assert.Equal(Path.GetFileName(path), model?.Name);
                 return 0;
@@ -63,20 +63,25 @@ public sealed class EditorCommandLineTests(EditorSession session)
     [Fact]
     public void Help_and_errors_exit_without_opening_a_window()
     {
-        static int UnexpectedLaunch(StockModel? model) => throw new InvalidOperationException("Unexpected launch.");
+        static int UnexpectedLaunch(StockModel? model, GCodeProject? project) => throw new InvalidOperationException("Unexpected launch.");
         using var output = new StringWriter();
         using var error = new StringWriter();
         int Run(params string[] args) => EditorCommandLine.Run(args, UnexpectedLaunch, output, error);
 
         Assert.Equal(0, Run("--help"));
         Assert.Contains("--model Example.stl", output.ToString());
+        Assert.Contains("--project", output.ToString());
         Assert.Empty(error.ToString());
         Assert.Equal(2, Run("--model"));
         Assert.Equal(2, Run("--model", "  "));
         Assert.Equal(2, Run("--model", "a", "--model", "b"));
+        Assert.Equal(2, Run("--project"));
+        Assert.Equal(2, Run("--project", "a", "--model", "b"));
         Assert.Contains("Usage:", error.ToString());
         Assert.Equal(1, Run("--model", Path.GetRandomFileName()));
         Assert.Equal(1, Run("--model", Path.Combine(AppContext.BaseDirectory, "mill.gcode")));
         Assert.Contains("Unsupported model format", error.ToString());
+        Assert.Equal(1, Run($"--project={Path.Combine(AppContext.BaseDirectory, "mill.gcode")}"));
+        Assert.Contains("Cannot open project", error.ToString());
     }
 }

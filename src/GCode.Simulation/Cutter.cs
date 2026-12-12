@@ -4,9 +4,9 @@ namespace GCode.Simulation;
 
 public readonly record struct Triangle(Vector3 A, Vector3 B, Vector3 C);
 
-public enum CutterKind { Mill, Drill }
+public enum CutterKind { Mill, Drill, Turn }
 
-/// <summary>Rotating cutting envelope. The programmed XYZ point is the lowest point of the tool.</summary>
+/// <summary>Cutting envelope. The programmed XYZ point is the lowest point of the tool.</summary>
 public sealed record Cutter
 {
     public CutterKind Kind { get; }

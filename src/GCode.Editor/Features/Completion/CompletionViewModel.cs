@@ -19,11 +19,15 @@ public sealed partial class CompletionViewModel(TextDocument document, EditingVi
     [ObservableProperty]
     public partial int SelectedIndex { get; set; } = -1;
 
-    [RelayCommand]
+    [ObservableProperty, NotifyCanExecuteChangedFor(nameof(SuggestCommand))]
+    public partial bool IsEnabled { get; set; } = true;
+
+    [RelayCommand(CanExecute = nameof(IsEnabled))]
     private void Suggest() => Show(automatic: false);
 
     public void Show(bool automatic)
     {
+        if (!IsEnabled) return;
         string text = editing.CurrentLine;
         int column = editing.Column - 1;
         var items = GCodeLanguage.Complete(text, column);
@@ -50,7 +54,7 @@ public sealed partial class CompletionViewModel(TextDocument document, EditingVi
     [RelayCommand]
     public void Accept(CodeCompletion item)
     {
-        if (!IsOpen || !Items.Contains(item))
+        if (!IsEnabled || !IsOpen || !Items.Contains(item))
             return;
 
         Dismiss();

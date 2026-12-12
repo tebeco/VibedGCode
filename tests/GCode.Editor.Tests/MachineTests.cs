@@ -18,6 +18,36 @@ namespace GCode.Editor.Tests;
 public sealed class MachineTests(EditorSession session)
 {
     [Fact]
+    public Task Turning_and_drilling_demos_use_the_same_vertical_turn() => session.Run((window, editor) =>
+    {
+        var machine = ((WorkspaceViewModel)window.DataContext!).Machine;
+        Click(window, "TurnDemo");
+        Assert.Equal(MachineDefinition.VerticalTurn, machine.Definition);
+        Assert.Equal(CutterKind.Turn, machine.Tool.Kind);
+        Assert.Contains("G3 X6 Z-4", editor.Text);
+        int original = machine.Stock.RemainingCells;
+        machine.PlayCommand.Execute(null);
+        machine.Advance(60);
+        Assert.Null(machine.Error);
+        Assert.True(machine.Stock.RemainingCells < original);
+
+        Click(window, "DrillDemo");
+        Assert.Equal(MachineDefinition.VerticalTurn, machine.Definition);
+        Assert.Equal(CutterKind.Drill, machine.Tool.Kind);
+        Assert.Equal(original, machine.Stock.RemainingCells);
+        machine.PlayCommand.Execute(null);
+        machine.Advance(60);
+        Assert.Null(machine.Error);
+        var drilled = machine.Stock.Cells.ToArray();
+        Click(window, "MillDemo");
+        Assert.Equal(MachineDefinition.VerticalMill, machine.Definition);
+        Click(window, "DrillDemo");
+        machine.PlayCommand.Execute(null);
+        machine.Advance(60);
+        Assert.True(machine.Stock.Cells.SequenceEqual(drilled));
+    });
+
+    [Fact]
     public Task Demo_buttons_switch_tools_and_preserve_unconfirmed_edits() => session.Run((window, editor) =>
     {
         var m = ((WorkspaceViewModel)window.DataContext!).Machine;

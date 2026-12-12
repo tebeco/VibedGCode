@@ -1,6 +1,6 @@
 G21 G90
 G0 X-22 Y-12 Z6
-G1 Z-5 F300
+G1 Z-5 F300     ; Plunge with a flat mill
 G1 X22 F900
 G3 X22 Y12 I0 J12
 G1 X-22

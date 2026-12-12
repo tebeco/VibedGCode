@@ -1,17 +1,64 @@
 using System.Numerics;
-using GCode.Simulation;
 
 namespace GCode.Editor.Features.Machine;
 
 internal static class TableMesh
 {
-    internal static Mesh Build(VoxelStock stock)
+    internal static float Thickness(Vector3 size) => Math.Clamp(Math.Min(size.X, size.Y) * .13f, 1, 10);
+
+    // Leave room for the corners of a rectangular blank at every angle.
+    internal static float RotaryRadius(Vector3 size) => .56f * float.Hypot(size.X, size.Y);
+
+    internal static Mesh BuildRotary(Vector3 size)
     {
         var mesh = new Mesh();
-        var size = stock.Max - stock.Min;
+        float radius = RotaryRadius(size), thickness = Thickness(size);
+        const int sides = 96;
+        const uint baseSteel = 0x384E66, shadow = 0x172334, steel = 0x536D87, bevel = 0x8097AD;
+
+        // Revolve the profile from the underside up to the faceplate. Radial
+        // slots and a single bright index mark make the rotation visible.
+        var ring = new Vector3[sides];
+        var next = new Vector3[sides];
+        Array.Fill(ring, new Vector3(0, 0, -size.Z - thickness));
+        Band(.92f, 1, shadow);
+        Band(.92f, .73f, baseSteel);
+        Band(.98f, .73f, shadow);
+        Band(1, .61f, steel);
+        Band(1, .10f, baseSteel);
+        Band(.985f, 0, bevel);
+        Band(.90f, 0, steel);
+        Band(.89f, 0, shadow);
+        Band(.70f, 0, steel);
+        Band(.69f, 0, shadow);
+        Band(.32f, 0, steel);
+        Band(0, 0, baseSteel);
+        return mesh;
+
+        void Band(float r, float depth, uint color)
+        {
+            for (int i = 0; i < sides; i++)
+            {
+                var (sin, cos) = MathF.SinCos(i * MathF.Tau / sides);
+                next[i] = new(r * radius * cos, r * radius * sin, -size.Z - depth * thickness);
+            }
+            for (int i = 0; i < sides; i++)
+            {
+                int j = (i + 1) % sides;
+                bool slot = depth == 0 && r > 0 && i % (sides / 6) == 0;
+                bool index = i == 1 && depth <= .1f && r >= .90f;
+                mesh.Quad(ring[i], ring[j], next[j], next[i], index ? 0x55E0C4 : slot ? shadow : color);
+            }
+            (ring, next) = (next, ring);
+        }
+    }
+
+    internal static Mesh Build(Vector3 size)
+    {
+        var mesh = new Mesh();
         float width = size.X * 1.24f, depth = size.Y * 1.30f;
-        float thickness = Math.Clamp(Math.Min(size.X, size.Y) * 0.13f, 1f, 10f);
-        float top = stock.Min.Z, deck = top - thickness * 0.47f;
+        float thickness = Thickness(size);
+        float top = -size.Z, deck = top - thickness * 0.47f;
         float bevel = Math.Min(thickness * 0.055f, Math.Min(width, depth) * 0.005f);
         const uint baseSteel = 0x384E66, shadow = 0x172334, steel = 0x536D87;
 

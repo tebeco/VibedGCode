@@ -10,6 +10,7 @@ internal sealed class StockSurface
     private static readonly Vector3[] Axes = [Vector3.UnitX, Vector3.UnitY, Vector3.UnitZ];
     private readonly Dictionary<(int X, int Y, int Z), Mesh> _chunks = [];
     private VoxelStock? _stock;
+    private StockFace _face;
     private int _version;
 
     public IEnumerable<Mesh> Update(VoxelStock stock)
@@ -19,7 +20,8 @@ internal sealed class StockSurface
 
         int x0 = 0, y0 = 0, z0 = 0;
         int x1 = stock.CountX, y1 = stock.CountY, z1 = stock.CountZ;
-        if (_stock == stock && stock.Version == _version + 1)
+        // A new mounting can change both the voxel dimensions and the chunk keys.
+        if (_stock == stock && _face == stock.Face && stock.Version == _version + 1)
         {
             // Removing a boundary voxel can expose a face belonging to the next chunk.
             var b = stock.ChangedBounds;
@@ -46,6 +48,7 @@ internal sealed class StockSurface
         }
 
         _stock = stock;
+        _face = stock.Face;
         _version = stock.Version;
         return _chunks.Values;
     }

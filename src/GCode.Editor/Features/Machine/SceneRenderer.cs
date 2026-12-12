@@ -10,7 +10,8 @@ internal sealed class SceneRenderer
     private readonly StockSurface _surface = new();
     private Mesh _table = null!, _spindle = null!;
     private Cutter? _tool;
-    private VoxelStock? _stock;
+    private Vector3 _tableSize;
+    private bool _rotary, _closeUp;
     private int _width, _height;
     private int[] _pixels = [];
     private float[] _depth = [];
@@ -19,15 +20,21 @@ internal sealed class SceneRenderer
     public int[] Render(MachineViewModel machine, int width, int height, float scale)
     {
         var stock = machine.Stock;
-        if (_stock != stock)
+        var preview = machine.Preview;
+        var size = preview == PreviewKind.Machine ? MachineSize(machine.Definition) : stock.Max - stock.Min;
+        bool rotary = machine.Definition.TypeId == MachineType.Turn.Id;
+        if (preview is PreviewKind.Machine or PreviewKind.Playback && (_tableSize != size || _rotary != rotary))
         {
-            _stock = stock;
-            _table = TableMesh.Build(stock);
+            _tableSize = size;
+            _rotary = rotary;
+            _table = rotary ? TableMesh.BuildRotary(size) : TableMesh.Build(size);
         }
-        if (_tool != machine.Tool)
+        bool closeUp = preview == PreviewKind.Tool;
+        if (_tool != machine.Tool || _closeUp != closeUp)
         {
             _tool = machine.Tool;
-            _spindle = ToolMesh.Build(_tool);
+            _closeUp = closeUp;
+            _spindle = ToolMesh.Build(_tool, closeUp);
         }
         if (width != _width || height != _height)
         {
@@ -36,18 +43,81 @@ internal sealed class SceneRenderer
             _depth = new float[_pixels.Length];
         }
 
-        _view = machine.Camera.Project(stock, _tool, width, height, scale);
+        _view = machine.Camera.Project(preview, size, _tool, rotary, width, height, scale);
         Array.Fill(_depth, float.NegativeInfinity);
-        DrawGrid(stock.Min.Z - 10);
-        Draw(_table);
+        DrawGrid(preview == PreviewKind.Tool ? -5 : -size.Z - 10);
+        if (preview == PreviewKind.Tool)
+        {
+            Draw(_spindle);
+            return _pixels;
+        }
+        if (preview == PreviewKind.Machine)
+        {
+            Draw(_table);
+            Draw(_spindle);
+            DrawTravel(size, scale);
+            return _pixels;
+        }
+        if (preview == PreviewKind.Stock)
+        {
+            foreach (var mesh in _surface.Update(stock))
+                Draw(mesh);
+            return _pixels;
+        }
+        // Turning rotates the material under a fixed tool. A live drill instead
+        // works with the table indexed to the programmed XY coordinates.
+        bool turning = _tool.Kind == CutterKind.Turn;
+        var spin = Matrix4x4.CreateRotationZ(machine.Spin);
+        Matrix4x4? workpiece = turning ? spin : null;
+        Draw(_table, workpiece);
         foreach (var mesh in _surface.Update(stock))
-            Draw(mesh);
+            Draw(mesh, workpiece);
 
         Shadow(machine.Position, _tool.Radius);
-        var transform = Matrix4x4.CreateRotationZ(machine.Spin);
+        var transform = turning ? Matrix4x4.Identity : spin;
         transform.Translation = machine.Position;
         Draw(_spindle, transform);
         return _pixels;
+    }
+
+    private static Vector3 MachineSize(MachineDefinition definition)
+    {
+        // Fit a representative bed to the XY envelope with the table at the negative
+        // Z limit. Scale extreme travel ranges to keep the spindle visible.
+        var travel = new Vector3(definition.AxisX, definition.AxisY, definition.AxisZ);
+        float largest = Math.Max(travel.X, Math.Max(travel.Y, travel.Z));
+        travel = travel / largest * Math.Clamp(largest, 20, 150);
+        return Vector3.Max(new(5), travel) * new Vector3(2, 2, 1);
+    }
+
+    private void DrawTravel(Vector3 size, float scale)
+    {
+        // Three dimension lines share the left corner of the travel envelope.
+        var corner = new Vector3(-size.X / 2, -size.Y / 2, -size.Z);
+        var bias = Vector3.UnitZ * (2 * scale); // Keep the guide above coplanar table faces.
+        var start = _view.Point(corner) + bias;
+        Guide(corner with { X = -corner.X }, 0xFF907E);
+        Guide(corner with { Y = -corner.Y }, 0x59DDC3);
+        Guide(corner with { Z = size.Z }, 0x74BBFF);
+
+        void Guide(Vector3 end, int color)
+        {
+            var finish = _view.Point(end) + bias;
+            var delta = finish - start;
+            var side = new Vector3(-delta.Y, delta.X, 0);
+            if (side.LengthSquared() < 1) return;
+            side = Vector3.Normalize(side) * scale;
+            var along = new Vector3(side.Y, -side.X, 0);
+            Stroke(start, finish, side);
+            Stroke(finish - 4 * side, finish + 4 * side, along);
+
+            void Stroke(Vector3 a, Vector3 b, Vector3 offset)
+            {
+                int shade = color | unchecked((int)0xff000000);
+                Triangle(a - offset, b - offset, b + offset, shade, false);
+                Triangle(a - offset, b + offset, a + offset, shade, false);
+            }
+        }
     }
 
     private void Draw(Mesh mesh, Matrix4x4? transform = null)
@@ -69,7 +139,7 @@ internal sealed class SceneRenderer
 
             float brightness = .56f + .5f * Math.Max(0, Vector3.Dot(normal, Light)) + .1f * normal.Z;
             float specular = MathF.Pow(Math.Max(0, Vector3.Dot(normal, halfway)), 24);
-            int shade = Shade(color, brightness, specular * (transform.HasValue ? 100 : 22));
+            int shade = Shade(color, brightness, specular * (mesh == _spindle ? 100 : 22));
             Triangle(_view.Point(a), _view.Point(b), _view.Point(c), shade, color is 0x1D988F or 0x25B6A2);
         }
     }

@@ -58,25 +58,39 @@ public sealed class OrbitCamera
         Changed?.Invoke();
     }
 
-    internal Projection Project(VoxelStock stock, Cutter tool, int width, int height, float scale)
+    internal Projection Project(PreviewKind preview, Vector3 size, Cutter tool, bool rotary,
+        int width, int height, float scale)
     {
-        var size = stock.Max - stock.Min;
         var right = Right;
         var up = Up;
-        var half = new Vector3(size.X * .62f, size.Y * .65f,
-            (size.Z + Math.Clamp(Math.Min(size.X, size.Y) * .13f, 1, 10)) / 2);
-        var toolMin = Vector3.Min(_fitTip, _travelMin);
-        var toolMax = Vector3.Max(_fitTip, _travelMax) + Vector3.UnitZ * ToolMesh.Height(tool);
+        var half = new Vector3(size.X * .62f, size.Y * .65f, (size.Z + TableMesh.Thickness(size)) / 2);
+        // Isolated previews ignore travel and tip position from the paused program.
+        var toolMin = preview == PreviewKind.Playback ? Vector3.Min(_fitTip, _travelMin) : Vector3.Zero;
+        var toolMax = preview == PreviewKind.Playback ? Vector3.Max(_fitTip, _travelMax) : Vector3.Zero;
+        toolMax.Z += ToolMesh.Height(tool);
         float radius = ToolMesh.Radius(tool);
         (float Mid, float Span) Extent(Vector3 axis)
         {
-            float center = -half.Z * axis.Z;
-            float reach = Vector3.Dot(Vector3.Abs(axis), half);
+            if (preview == PreviewKind.Stock)
+                return (-size.Z / 2 * axis.Z, Vector3.Dot(Vector3.Abs(axis), size));
+            float radial = MathF.Sqrt(axis.X * axis.X + axis.Y * axis.Y);
             float toolCenter = Vector3.Dot(axis, (toolMin + toolMax) / 2);
             float toolReach = Vector3.Dot(Vector3.Abs(axis), (toolMax - toolMin) / 2);
-            float edge = radius * MathF.Sqrt(axis.X * axis.X + axis.Y * axis.Y);
+            float edge = radius * radial;
+            if (preview == PreviewKind.Tool)
+                return (toolCenter, 2 * (toolReach + edge));
+
+            float center = -half.Z * axis.Z;
+            float reach = rotary ? TableMesh.RotaryRadius(size) * radial + Math.Abs(center)
+                : Vector3.Dot(Vector3.Abs(axis), half);
             float min = Math.Min(center - reach, toolCenter - toolReach - edge);
             float max = Math.Max(center + reach, toolCenter + toolReach + edge);
+            if (preview == PreviewKind.Machine)
+            {
+                float guide = Vector3.Dot(axis, new Vector3(-size.X / 2, -size.Y / 2, size.Z));
+                min = Math.Min(min, guide);
+                max = Math.Max(max, guide);
+            }
             return ((min + max) / 2, max - min);
         }
         var x = Extent(right);

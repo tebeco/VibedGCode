@@ -2,19 +2,23 @@ using System.Numerics;
 
 namespace GCode.Simulation;
 
+/// <summary>Face of the original STL to present to the spindle. Front is −Y and right is +X.</summary>
+public enum StockFace { Top, Bottom, Front, Back, Left, Right }
+
 /// <summary>Solid material sampled at cell centers, with the top of the stock at Z=0.</summary>
 public sealed class VoxelStock
 {
     private const byte Solid = 1, Removed = 2;
-    private readonly byte[] _cells;
+    private byte[] _cells;
     private int _originalCount;
 
-    public Vector3 Min { get; }
-    public Vector3 Max { get; }
-    public Vector3 CellSize { get; }
-    public int CountX { get; }
-    public int CountY { get; }
-    public int CountZ { get; }
+    public StockFace Face { get; private set; }
+    public Vector3 Min { get; private set; }
+    public Vector3 Max { get; private set; }
+    public Vector3 CellSize { get; private set; }
+    public int CountX { get; private set; }
+    public int CountY { get; private set; }
+    public int CountZ { get; private set; }
     public int RemainingCells { get; private set; }
     public int Version { get; private set; }
 
@@ -31,15 +35,18 @@ public sealed class VoxelStock
         if (!ValidSize(size))
             throw new ArgumentOutOfRangeException(nameof(size), "Stock dimensions must be finite and positive.");
 
-        Min = new(-size.X / 2, -size.Y / 2, -size.Z);
-        Max = new(size.X / 2, size.Y / 2, 0);
         float longest = Math.Max(size.X, Math.Max(size.Y, size.Z));
         int Count(float length) => Math.Max(1, (int)Math.Round(length / longest * resolution));
-        CountX = Count(size.X);
-        CountY = Count(size.Y);
-        CountZ = Count(size.Z);
-        CellSize = size / new Vector3(CountX, CountY, CountZ);
+        SetDimensions(size, Count(size.X), Count(size.Y), Count(size.Z));
         _cells = new byte[CountX * CountY * CountZ];
+    }
+
+    private void SetDimensions(Vector3 size, int nx, int ny, int nz)
+    {
+        Min = new(-size.X / 2, -size.Y / 2, -size.Z);
+        Max = new(size.X / 2, size.Y / 2, 0);
+        (CountX, CountY, CountZ) = (nx, ny, nz);
+        CellSize = size / new Vector3(nx, ny, nz);
         ChangedBounds = (0, 0, 0, CountX - 1, CountY - 1, CountZ - 1);
     }
 
@@ -49,6 +56,78 @@ public sealed class VoxelStock
         Array.Fill(stock._cells, Solid);
         stock.RemainingCells = stock._originalCount = stock._cells.Length;
         return stock;
+    }
+
+    /// <summary>Shows the original mesh in its top orientation independently of cuts made by the player.</summary>
+    public VoxelStock OriginalCopy()
+    {
+        var (x, y, z) = Layout(StockFace.Top);
+        var copy = new VoxelStock(new(x.Length, y.Length, z.Length), Math.Max(x.Count, Math.Max(y.Count, z.Count)));
+        CopyCells(copy._cells, x, y, z);
+        copy._cells.AsSpan().Replace(Removed, Solid);
+        copy.RemainingCells = copy._originalCount = _originalCount;
+        return copy;
+    }
+
+    /// <summary>Remounts the same workpiece with an absolute STL face up, centered in XY with Z=0 on that face.</summary>
+    public void Orient(StockFace face)
+    {
+        if (face == Face) return;
+        var (x, y, z) = Layout(face);
+        var mounted = new byte[_cells.Length];
+        CopyCells(mounted, x, y, z);
+        _cells = mounted;
+        SetDimensions(new(x.Length, y.Length, z.Length), x.Count, y.Count, z.Count);
+        Face = face;
+        Version++;
+    }
+
+    // Machine-local X, Y, Z expressed as signed original axes. All six bases are right-handed.
+    private static (int X, int Y, int Z) Axes(StockFace face) => face switch
+    {
+        StockFace.Top    => ( 1,  2,  3),
+        StockFace.Bottom => ( 1, -2, -3),
+        StockFace.Front  => ( 1,  3, -2),
+        StockFace.Back   => (-1,  3,  2),
+        StockFace.Left   => (-2,  3, -1),
+        StockFace.Right  => ( 2,  3,  1),
+        _ => throw new ArgumentOutOfRangeException(nameof(face))
+    };
+
+    private readonly record struct Axis(float Length, int Count, int Stride)
+    {
+        public int Start => Stride < 0 ? (1 - Count) * Stride : 0;
+    }
+
+    private (Axis X, Axis Y, Axis Z) Layout(StockFace face)
+    {
+        var source = Axes(Face);
+        var target = Axes(face);
+        var size = Max - Min;
+        return (Find(target.X), Find(target.Y), Find(target.Z));
+
+        // A step along each target axis is one signed stride in the current array.
+        Axis Find(int direction)
+        {
+            if (Math.Abs(direction) == Math.Abs(source.X))
+                return new(size.X, CountX, direction == source.X ? CountZ : -CountZ);
+            if (Math.Abs(direction) == Math.Abs(source.Y))
+                return new(size.Y, CountY, direction == source.Y ? CountX * CountZ : -CountX * CountZ);
+            return new(size.Z, CountZ, direction == source.Z ? 1 : -1);
+        }
+    }
+
+    private void CopyCells(byte[] destination, Axis x, Axis y, Axis z)
+    {
+        int first = x.Start + y.Start + z.Start;
+        int next = 0;
+        for (int j = 0; j < y.Count; j++)
+        for (int i = 0; i < x.Count; i++)
+        {
+            int source = first + j * y.Stride + i * x.Stride;
+            for (int k = 0; k < z.Count; k++, source += z.Stride)
+                destination[next++] = _cells[source];
+        }
     }
 
     /// <summary>Centers a closed triangle mesh in XY and fills its interior using even-odd crossings.</summary>
@@ -151,21 +230,37 @@ public sealed class VoxelStock
 
     public void Reset()
     {
-        if (RemainingCells == _originalCount)
-            return;
-
-        _cells.AsSpan().Replace(Removed, Solid);
-        RemainingCells = _originalCount;
-        ChangedBounds = (0, 0, 0, CountX - 1, CountY - 1, CountZ - 1);
-        Version++;
+        if (RemainingCells != _originalCount)
+        {
+            _cells.AsSpan().Replace(Removed, Solid);
+            RemainingCells = _originalCount;
+            if (Face == StockFace.Top)
+            {
+                ChangedBounds = (0, 0, 0, CountX - 1, CountY - 1, CountZ - 1);
+                Version++;
+            }
+        }
+        Orient(StockFace.Top);
     }
 
-    /// <summary>Subtracts the continuous sweep of the rotating cutting portion, returning true if material was removed.</summary>
+    /// <summary>Turns the workpiece about Z, with X specifying a signed radius in millimeters.</summary>
+    public bool Turn(Vector3 start, Vector3 end, Cutter tool)
+    {
+        ArgumentNullException.ThrowIfNull(tool);
+        if (tool.Kind != CutterKind.Turn)
+            throw new ArgumentException("Turning requires a turning tool.", nameof(tool));
+        return Cut(start, end, tool);
+    }
+
+    /// <summary>Subtracts the continuous tool sweep, revolving the stock for a turning tool.</summary>
     public bool Cut(Vector3 start, Vector3 end, Cutter tool)
     {
         ArgumentNullException.ThrowIfNull(tool);
         if (!Finite(start) || !Finite(end))
             throw new ArgumentException("Tool positions must be finite.");
+        bool turning = tool.Kind == CutterKind.Turn;
+        if (turning && (start.Y != 0 || end.Y != 0))
+            throw new ArgumentException("The turning tool travels in X and Z only. Use Y = 0.");
         // Sweeping the same segment in reverse produces exactly the same solid.
         if (start.Z > end.Z)
             (start, end) = (end, start);
@@ -173,8 +268,12 @@ public sealed class VoxelStock
             return false;
 
         double radius = tool.Radius;
-        var (x0, x1) = Range(Math.Min(start.X, end.X) - radius, Math.Max(start.X, end.X) + radius, Min.X, CellSize.X, CountX);
-        var (y0, y1) = Range(Math.Min(start.Y, end.Y) - radius, Math.Max(start.Y, end.Y) + radius, Min.Y, CellSize.Y, CountY);
+        double outer = Math.Max(Math.Abs(start.X), Math.Abs(end.X)) + radius;
+        (int, int) Bounds(float a, float b, float origin, float step, int count) => turning
+            ? Range(-outer, outer, origin, step, count)
+            : Range(Math.Min(a, b) - radius, Math.Max(a, b) + radius, origin, step, count);
+        var (x0, x1) = Bounds(start.X, end.X, Min.X, CellSize.X, CountX);
+        var (y0, y1) = Bounds(start.Y, end.Y, Min.Y, CellSize.Y, CountY);
         double dx = (double)end.X - start.X, dy = (double)end.Y - start.Y;
         double travel = Math.Sqrt(dx * dx + dy * dy);
         double slope = travel > 0 ? ((double)end.Z - start.Z) / travel : 0;
@@ -185,19 +284,44 @@ public sealed class VoxelStock
         for (int y = y0; y <= y1; y++)
         for (int x = x0; x <= x1; x++)
         {
-            // Project the column onto the XY path. Each intersected column has one contiguous Z interval.
-            double px = Min.X + (x + .5) * CellSize.X - start.X;
-            double py = Min.Y + (y + .5) * CellSize.Y - start.Y;
+            double px = Min.X + (x + .5) * CellSize.X;
+            double py = Min.Y + (y + .5) * CellSize.Y;
+            if (!turning)
+            {
+                SweepColumn(x, y, px, py);
+                continue;
+            }
+
+            // Each column revolves past the tool at both +r and -r. Crossing the
+            // spindle axis can cut two separate depth intervals at the same radius.
+            double r = Math.Sqrt(px * px + py * py);
+            if (start.X >= 0 || end.X >= 0)
+                SweepColumn(x, y, r, 0);
+            if (start.X < 0 || end.X < 0)
+                SweepColumn(x, y, -r, 0);
+        }
+
+        if (maxX < 0)
+            return false;
+        ChangedBounds = (minX, minY, minZ, maxX, maxY, maxZ);
+        Version++;
+        return true;
+
+        void SweepColumn(int x, int y, double px, double py)
+        {
+            // Project the column onto the XY path to find its interval of contact.
+            px -= start.X;
+            py -= start.Y;
             double along = travel > 0 ? (px * dx + py * dy) / travel : 0;
             double across = travel > 0 ? Math.Abs(px * dy - py * dx) / travel : Math.Sqrt(px * px + py * py);
             if (across > radius)
-                continue;
+                return;
 
             double reach = Math.Sqrt(radius * radius - across * across);
             double enter = Math.Max(0, along - reach);
             double exit = Math.Min(travel, along + reach);
             if (exit < enter)
-                continue;
+                return;
 
             // Minimize tip Z + taper * distance to axis. A flat tool always cuts deepest at entry.
             double deepest = slope < taper ? Math.Clamp(along - across * offset, enter, exit) : enter;
@@ -217,18 +341,12 @@ public sealed class VoxelStock
                 maxZ = Math.Max(maxZ, z);
             }
             if (RemainingCells == previous)
-                continue;
+                return;
             minX = Math.Min(minX, x);
             minY = Math.Min(minY, y);
             maxX = Math.Max(maxX, x);
             maxY = Math.Max(maxY, y);
         }
-
-        if (maxX < 0)
-            return false;
-        ChangedBounds = (minX, minY, minZ, maxX, maxY, maxZ);
-        Version++;
-        return true;
     }
 
     private static (int First, int Last) Range(double low, double high, float origin, float step, int count) =>

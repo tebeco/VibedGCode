@@ -1,0 +1,43 @@
+<Project>
+  <ItemGroup>
+    <Stl Include="stock.stl" Name="Plate" />
+    <MachineDefinition Include="machines/long-mill.xml" />
+    <MachineDefinition Include="machines/bench-mill.xml" />
+    <MachineDefinition Include="machines/vertical-turn.xml" />
+  </ItemGroup>
+
+  <ToolSet Id="MillTools" MachineDefinition="Long Mill">
+    <Tool Id="1" ToolModel="mill-5" />
+  </ToolSet>
+  <ToolSet Id="BenchTools" MachineDefinition="Bench Mill">
+    <Tool Id="2" ToolModel="drill-3" />
+    <Tool Id="3" ToolModel="drill-8" />
+  </ToolSet>
+  <ToolSet Id="TurnTools" MachineDefinition="Vertical Turn">
+    <Tool Id="4" ToolModel="turn-3" />
+    <Tool Id="5" ToolModel="drill-3" />
+    <Tool Id="6" ToolModel="drill-5" />
+  </ToolSet>
+
+  <Playlist>
+    <Machining Id="Slot" MachineDefinition="Long Mill" ToolSet="MillTools">
+      <InputModel Stl="Plate" Face="Top" />
+      <GCode Include="mill.gcode" ToolId="1" />
+    </Machining>
+
+    <Machining Id="Holes" MachineDefinition="Bench Mill" ToolSet="BenchTools">
+      <InputModel Output="Slot" Face="Top" />
+      <GCode Include="holes.gcode" ToolId="2" />
+    </Machining>
+
+    <Machining Id="Ring" MachineDefinition="Vertical Turn" ToolSet="TurnTools">
+      <InputModel Output="Holes" Face="Top" />
+      <GCode Include="turn.gcode" ToolId="4" />
+    </Machining>
+
+    <Machining Id="Center" MachineDefinition="Vertical Turn" ToolSet="TurnTools">
+      <InputModel Output="Ring" Face="Top" />
+      <GCode Include="center.gcode" ToolId="5" />
+    </Machining>
+  </Playlist>
+</Project>

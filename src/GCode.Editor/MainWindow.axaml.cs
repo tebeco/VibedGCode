@@ -8,10 +8,10 @@ public partial class MainWindow : Window
 {
     public MainWindow() : this(null) { }
 
-    public MainWindow(StockModel? initialModel)
+    public MainWindow(StockModel? initialModel, GCodeProject? initialProject = null)
     {
         InitializeComponent();
         var dialogs = new DocumentDialogs(this);
-        DataContext = new WorkspaceViewModel(dialogs, dialogs.OpenStockAsync, initialModel);
+        DataContext = new WorkspaceViewModel(dialogs, dialogs.OpenStockAsync, initialModel, initialProject);
     }
 }

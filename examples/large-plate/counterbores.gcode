@@ -1,0 +1,55 @@
+G21 G90 G17
+T1 M6           ; Reuse the rim cutter
+
+; Helix down, then flatten each seat
+; Lower row, centers at Y-23
+G0 X-52 Y-23
+G0 Z1
+G3 I-4 Z-3.5 F420
+G3 I-4 F600
+G0 Z6
+
+G0 X-30
+G0 Z1
+G3 I-4 Z-3.5 F420
+G3 I-4 F600
+G0 Z6
+
+G0 X38
+G0 Z1
+G3 I-4 Z-3.5 F420
+G3 I-4 F600
+G0 Z6
+
+G0 X60
+G0 Z1
+G3 I-4 Z-3.5 F420
+G3 I-4 F600
+G0 Z6
+
+; Upper row, centers at Y23
+G0 Y23
+G0 Z1
+G3 I-4 Z-3.5 F420
+G3 I-4 F600
+G0 Z6
+
+G0 X38
+G0 Z1
+G3 I-4 Z-3.5 F420
+G3 I-4 F600
+G0 Z6
+
+G0 X-30
+G0 Z1
+G3 I-4 Z-3.5 F420
+G3 I-4 F600
+G0 Z6
+
+G0 X-52
+G0 Z1
+G3 I-4 Z-3.5 F420
+G3 I-4 F600
+G0 Z6
+G0 X0 Y34
+M30

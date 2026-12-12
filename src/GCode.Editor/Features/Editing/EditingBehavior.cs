@@ -4,6 +4,7 @@ using Avalonia.Media;
 using Avalonia.Xaml.Interactivity;
 using AvaloniaEdit;
 using GCode.Editor.Features.Documents;
+using GCode.Editor.Features.Explorer;
 using GCode.Editor.Features.Machine;
 
 namespace GCode.Editor.Features.Editing;
@@ -26,6 +27,9 @@ public sealed class EditingBehavior : Behavior<TextEditor>
         area.TextView.LineTransformers.Add(Colorizer);
         _playback = new PlaybackLineRenderer(_workspace.Machine, ActiveLineBrush, NextLineBrush);
         area.TextView.BackgroundRenderers.Add(_playback);
+        _workspace.Explorer.PropertyChanged += TabChanged;
+        Colorizer.Problems = _workspace.Problems.Items.ToDictionary(error => error.Line);
+        UpdateTab();
         _workspace.Machine.PropertyChanged += FollowPlayback;
         editor.CaretOffset = _workspace.Editing.Offset;
         area.Caret.PositionChanged += CaretMoved;
@@ -41,6 +45,7 @@ public sealed class EditingBehavior : Behavior<TextEditor>
         var area = AssociatedObject!.TextArea;
         area.TextView.LineTransformers.Remove(Colorizer);
         area.TextView.BackgroundRenderers.Remove(_playback);
+        _workspace.Explorer.PropertyChanged -= TabChanged;
         _workspace.Machine.PropertyChanged -= FollowPlayback;
         area.Caret.PositionChanged -= CaretMoved;
         _workspace.Editing.SelectionRequested -= Select;
@@ -54,9 +59,22 @@ public sealed class EditingBehavior : Behavior<TextEditor>
     private void CaretMoved(object? sender, EventArgs e) =>
         _workspace.Editing.UpdateCursor(AssociatedObject!.CaretOffset);
 
+    private void TabChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is nameof(ExplorerViewModel.IsXml) or nameof(ExplorerViewModel.ShowPlaybackLines))
+            UpdateTab();
+    }
+
+    private void UpdateTab()
+    {
+        Colorizer.IsXml = _workspace.Explorer.IsXml;
+        _playback.IsVisible = !Colorizer.IsXml && _workspace.Explorer.ShowPlaybackLines;
+        AssociatedObject!.TextArea.TextView.Redraw();
+    }
+
     private void FollowPlayback(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName is not (nameof(MachineViewModel.ActiveLine) or nameof(MachineViewModel.NextLine)))
+        if (!_playback.IsVisible || e.PropertyName is not (nameof(MachineViewModel.ActiveLine) or nameof(MachineViewModel.NextLine)))
             return;
 
         var editor = AssociatedObject!;

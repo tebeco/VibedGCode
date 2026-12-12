@@ -1,0 +1,16 @@
+G21 G90 G17 G99
+T9 M6           ; 5 mm drill
+
+; Eight holes on a 42 mm circle
+G81 X21 Y0 R2 Z-14 F420
+X14.849 Y14.849
+X0 Y21
+X-14.849 Y14.849
+X-21 Y0
+X-14.849 Y-14.849
+X0 Y-21
+X14.849 Y-14.849
+G80
+G0 Z6
+G0 X0 Y30
+M30

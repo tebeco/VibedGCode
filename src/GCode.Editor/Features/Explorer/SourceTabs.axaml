@@ -1,0 +1,51 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:e="clr-namespace:GCode.Editor.Features.Explorer"
+             x:Class="GCode.Editor.Features.Explorer.SourceTabs" x:DataType="e:ExplorerViewModel">
+  <UserControl.Styles>
+    <Style Selector="Border.tab">
+      <Setter Property="BorderThickness" Value="0,0,1,2" />
+      <Setter Property="BorderBrush" Value="#2C3543" />
+    </Style>
+    <Style Selector="Border.tab.selected">
+      <Setter Property="Background" Value="#202D39" />
+      <Setter Property="BorderBrush" Value="#59DDC3" />
+    </Style>
+    <Style Selector="Button.tool">
+      <Setter Property="Padding" Value="9,6" />
+      <Setter Property="FontSize" Value="12" />
+    </Style>
+  </UserControl.Styles>
+  <Grid Background="#161C25" ColumnDefinitions="*,Auto">
+    <ListBox ItemsSource="{Binding Tabs}" SelectedItem="{Binding SelectedTab, Mode=OneWay}"
+             IsHitTestVisible="{Binding !Files.IsEditingProject}" Background="Transparent" x:Name="TabList"
+             ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.VerticalScrollBarVisibility="Disabled"
+             AutoScrollToSelectedItem="True" Padding="0">
+      <ListBox.ItemsPanel>
+        <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+      </ListBox.ItemsPanel>
+      <ListBox.ItemTemplate>
+        <DataTemplate x:DataType="e:SourceTab">
+          <Border Classes="tab" Classes.selected="{Binding IsSelected}" ToolTip.Tip="{Binding FilePath}">
+            <StackPanel Orientation="Horizontal">
+              <Button Classes="tool" Command="{Binding SelectCommand}" MaxWidth="190">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <TextBlock Text="&lt;/&gt;" Foreground="#59DDC3" IsVisible="{Binding IsXml}" />
+                  <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" MaxWidth="145" />
+                </StackPanel>
+              </Button>
+              <Button Classes="tool" IsVisible="{Binding !IsXml}" Command="{Binding CloseCommand}"
+                      Padding="4,7,8,7" ToolTip.Tip="Close tab" AutomationProperties.Name="Close tab">
+                <Path Data="M0,0 L9,9 M0,9 L9,0" Width="9" Height="9" />
+              </Button>
+            </StackPanel>
+          </Border>
+        </DataTemplate>
+      </ListBox.ItemTemplate>
+    </ListBox>
+    <Button Grid.Column="1" x:Name="EditSource" Classes="tool" IsVisible="{Binding Files.IsReadOnly}"
+            Content="Edit" Foreground="#7FECD6" Margin="4,0" Command="{Binding EditCommand}" />
+    <Button Grid.Column="1" x:Name="EndEdit" Classes="tool" IsVisible="{Binding Files.IsEditingProject}"
+            Content="Done" Foreground="#7FECD6" Margin="4,0" Command="{Binding EndEditCommand}" />
+  </Grid>
+</UserControl>

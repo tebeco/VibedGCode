@@ -1,0 +1,28 @@
+G21 G90 G17
+T1 M6           ; 5 mm end mill
+G0 X-56 Y-34 Z6
+
+; Rough the perimeter channel
+G1 Z-2 F300
+G1 X56 F1200
+G3 X67 Y-23 J11
+G1 Y23
+G3 X56 Y34 I-11
+G1 X-56
+G3 X-67 Y23 J-11
+G1 Y-23
+G3 X-56 Y-34 I11
+
+; Finish at full depth
+G1 Z-5 F240
+G1 X56 F900
+G3 X67 Y-23 J11
+G1 Y23
+G3 X56 Y34 I-11
+G1 X-56
+G3 X-67 Y23 J-11
+G1 Y-23
+G3 X-56 Y-34 I11
+G0 Z6
+G0 X0 Y0
+M30

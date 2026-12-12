@@ -1,0 +1,169 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:e="clr-namespace:GCode.Editor.Features.Explorer"
+             x:Class="GCode.Editor.Features.Explorer.ExplorerPane" x:DataType="e:ExplorerViewModel"
+             Width="254" Background="#161C25">
+  <UserControl.Styles>
+    <Style Selector="Button.tool">
+      <Setter Property="Padding" Value="8,6" />
+    </Style>
+    <Style Selector="Button.section">
+      <Setter Property="Foreground" Value="#9BAEC5" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="Button.selected">
+      <Setter Property="Foreground" Value="#7FECD6" />
+      <Setter Property="Background" Value="#233D40" />
+    </Style>
+    <Style Selector="Button.row">
+      <Setter Property="CornerRadius" Value="5" />
+      <Setter Property="MinHeight" Value="28" />
+    </Style>
+    <Style Selector="Button.row:disabled /template/ ContentPresenter">
+      <Setter Property="Opacity" Value="0.55" />
+      <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="Button.row Path">
+      <Setter Property="Stroke" Value="#9AB7D5" />
+      <Setter Property="StrokeJoin" Value="Round" />
+      <Setter Property="StrokeThickness" Value="1.5" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="Width" Value="17" />
+      <Setter Property="Height" Value="17" />
+      <Setter Property="Stretch" Value="Uniform" />
+    </Style>
+    <Style Selector="TextBlock.group">
+      <Setter Property="Foreground" Value="#91A6BF" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="FontSize" Value="11" />
+      <Setter Property="LetterSpacing" Value="1.1" />
+      <Setter Property="Margin" Value="8,17,0,7" />
+    </Style>
+    <Style Selector="TextBlock.number">
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Width" Value="32" />
+      <Setter Property="Foreground" Value="#86BAF3" />
+    </Style>
+  </UserControl.Styles>
+  <Border BorderBrush="#303B4C" BorderThickness="1,0,0,0">
+    <Grid RowDefinitions="42,*">
+      <Border BorderBrush="#303B4C" BorderThickness="0,0,0,1" Padding="8,0">
+        <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto">
+          <Button Classes="tool section" Classes.selected="{Binding !IsLibrary}" Content="Project"
+                  IsVisible="{Binding Files.IsProject}" Command="{Binding ShowProjectCommand}" />
+          <Button Grid.Column="1" x:Name="LibraryButton" Classes="tool section" Classes.selected="{Binding IsLibrary}"
+                  Content="Library" Command="{Binding ShowLibraryCommand}" ToolTip.Tip="Shared tool library" />
+          <Button Grid.Column="3" x:Name="PinExplorer" Classes="tool" Command="{Binding TogglePinCommand}"
+                  ToolTip.Tip="Pin or auto-hide explorer" AutomationProperties.Name="Pin or auto-hide explorer">
+            <Grid>
+              <Path IsVisible="{Binding IsPinned}" Stroke="#59DDC3" Data="M4,1 H14 M6,1 V7 L3,11 H15 L12,7 V1 M9,11 V17" />
+              <Path IsVisible="{Binding !IsPinned}" Data="M9,1 L17,9 M10,2 L6,6 L2,7 L11,16 L12,12 L16,8 M6,12 L1,17" />
+            </Grid>
+          </Button>
+          <Button Grid.Column="4" x:Name="CloseExplorer" Classes="tool" Command="{Binding TogglePanelCommand}"
+                  ToolTip.Tip="Hide explorer" AutomationProperties.Name="Hide explorer">
+            <Path Data="M2,2 L14,14 M14,2 L2,14" />
+          </Button>
+        </Grid>
+      </Border>
+
+      <ScrollViewer Grid.Row="1" IsVisible="{Binding !IsLibrary}" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Margin="10,9,10,16">
+          <Button Classes="row" Command="{Binding ProjectSourceCommand}" x:Name="ProjectSource"
+                  ToolTip.Tip="{Binding Project.FilePath}" IsEnabled="{Binding !Files.IsEditingProject}">
+            <Grid ColumnDefinitions="26,*">
+              <TextBlock Text="&lt;/&gt;" Foreground="#59DDC3" FontWeight="SemiBold" />
+              <TextBlock Grid.Column="1" Text="{Binding Files.FileName}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+            </Grid>
+          </Button>
+          <Button Classes="row" Command="{Binding StockCommand}" x:Name="StockPreview" ToolTip.Tip="{Binding Project.ModelPath}">
+            <Grid ColumnDefinitions="26,*,Auto">
+              <Path Data="M1 5 L9 1 17 5 17 14 9 18 1 14 Z M1 5 L9 9 17 5 M9 9 V18" />
+              <TextBlock Grid.Column="1" Text="{Binding Project.Model.Name}" TextTrimming="CharacterEllipsis" />
+              <TextBlock Grid.Column="2" Text="STL" Classes="muted" />
+            </Grid>
+          </Button>
+
+          <TextBlock Classes="group" Text="PLAYLIST" />
+          <ItemsControl ItemsSource="{Binding Playlist}" x:Name="MachiningList" IsEnabled="{Binding !Files.IsEditingProject}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="e:MachiningItem">
+                <Button Classes="row" Classes.selected="{Binding IsCurrent}" Command="{Binding SelectCommand}"
+                        ToolTip.Tip="{Binding Details}" Padding="8,5">
+                  <Grid ColumnDefinitions="26,*,Auto">
+                    <TextBlock Text="{Binding Number}" Classes="number" VerticalAlignment="Center" />
+                    <StackPanel Grid.Column="1" Spacing="2">
+                      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="5">
+                        <TextBlock Text="{Binding Machining.Id}" FontWeight="Medium" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Grid.Column="1" Text="{Binding Machining.InputModel.Face}" Foreground="#86BAF3"
+                                   FontSize="12" Margin="0,0,6,0" />
+                      </Grid>
+                      <TextBlock Text="{Binding Program}" Classes="muted" TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                    <Path Grid.Column="2" IsVisible="{Binding IsCurrent}" Data="M0,0 L7,5 L0,10 Z"
+                          Width="8" Height="10" StrokeThickness="0" Fill="#59DDC3" />
+                  </Grid>
+                </Button>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+
+          <TextBlock Classes="group" Text="MACHINES" />
+          <ItemsControl ItemsSource="{Binding Machines}" x:Name="MachineList">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="e:MachineItem">
+                <StackPanel Margin="0,0,0,7">
+                  <Button Classes="row" Command="{Binding InspectCommand}">
+                    <Grid ColumnDefinitions="26,*,Auto">
+                      <Path Data="M1,16 H17 V19 H1 Z M3,16 V2 H12 V5 H6 V16 M9,5 V10 H15 V1 H12 M12,10 V13" />
+                      <TextBlock Grid.Column="1" Text="{Binding Definition.Name}" TextTrimming="CharacterEllipsis" FontWeight="SemiBold" />
+                      <TextBlock Grid.Column="2" Text="{Binding Definition.Type.Name}" Classes="muted" Margin="4,0,0,0" />
+                    </Grid>
+                  </Button>
+                  <Border Margin="16,0,0,0" BorderBrush="#364658" BorderThickness="1,0,0,0" Padding="8,0,0,0">
+                    <ItemsControl ItemsSource="{Binding Tools}">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="e:ToolItem">
+                          <Button Classes="row" Command="{Binding InspectCommand}" ToolTip.Tip="{Binding Model.Id}">
+                            <Grid ColumnDefinitions="Auto,*,Auto">
+                              <TextBlock Text="{Binding Number}" Classes="number" />
+                              <TextBlock Grid.Column="1" Text="{Binding Model.Name}" TextTrimming="CharacterEllipsis" />
+                              <TextBlock Grid.Column="2" Text="{Binding Diameter}" Classes="muted" />
+                            </Grid>
+                          </Button>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </Border>
+                </StackPanel>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </ScrollViewer>
+
+      <ScrollViewer Grid.Row="1" IsVisible="{Binding IsLibrary}" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Margin="10,0,10,16">
+          <TextBlock Text="TOOL LIBRARY" Classes="group" />
+          <TextBlock Text="Select a model to inspect it." Classes="muted" Margin="8,0,0,12" />
+          <ItemsControl ItemsSource="{Binding Library}" x:Name="ModelList">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="e:ToolItem">
+                <Button Classes="row" Command="{Binding InspectCommand}" Padding="8,7">
+                  <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Spacing="2">
+                      <TextBlock Text="{Binding Model.Name}" FontWeight="Medium" />
+                      <TextBlock Text="{Binding Model.Id}" Classes="muted" />
+                    </StackPanel>
+                    <TextBlock Grid.Column="1" Text="{Binding Diameter}" VerticalAlignment="Center" Foreground="#FFCA85" />
+                  </Grid>
+                </Button>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </ScrollViewer>
+    </Grid>
+  </Border>
+</UserControl>

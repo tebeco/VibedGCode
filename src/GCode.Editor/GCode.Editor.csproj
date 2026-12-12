@@ -11,6 +11,9 @@
   <ItemGroup>
     <EmbeddedResource Include="../../examples/drill.gcode" LogicalName="drill.gcode" />
     <EmbeddedResource Include="../../examples/mill.gcode" LogicalName="mill.gcode" />
+    <EmbeddedResource Include="../../examples/turn.gcode" LogicalName="turn.gcode" />
+    <None Include="../../examples/**/*" Link="examples/%(RecursiveDir)%(Filename)%(Extension)"
+          CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <None Include="../../examples/stock.stl" Link="Example.stl"
           CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <ProjectReference Include="../GCode.Language/GCode.Language.csproj" />

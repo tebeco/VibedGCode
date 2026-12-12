@@ -1,0 +1,83 @@
+<Project>
+  <ItemGroup>
+    <Stl Include="large-plate/blank.stl" Name="Plate" />
+    <MachineDefinition Include="machines/long-mill.xml" />
+    <MachineDefinition Include="machines/vertical-turn.xml" />
+  </ItemGroup>
+
+  <ToolSet Id="MillTools" MachineDefinition="Long Mill">
+    <Tool Id="1" ToolModel="mill-5" />
+    <Tool Id="2" ToolModel="drill-3" />
+    <Tool Id="3" ToolModel="drill-8" />
+    <Tool Id="4" ToolModel="mill-8" />
+  </ToolSet>
+  <ToolSet Id="TurnTools" MachineDefinition="Vertical Turn">
+    <Tool Id="5" ToolModel="turn-6" />
+    <Tool Id="6" ToolModel="turn-3" />
+    <Tool Id="7" ToolModel="drill-3" />
+    <Tool Id="8" ToolModel="drill-10" />
+    <Tool Id="9" ToolModel="drill-5" />
+  </ToolSet>
+
+  <Playlist>
+    <Machining Id="Rim" MachineDefinition="Long Mill" ToolSet="MillTools">
+      <InputModel Stl="Plate" Face="Top" />
+      <GCode Include="large-plate/rim.gcode" ToolId="1" />
+    </Machining>
+
+    <Machining Id="Mounts" MachineDefinition="Long Mill" ToolSet="MillTools">
+      <InputModel Output="Rim" Face="Top" />
+      <GCode Include="large-plate/mounts.gcode" ToolId="2" />
+    </Machining>
+
+    <Machining Id="Recess" MachineDefinition="Vertical Turn" ToolSet="TurnTools">
+      <InputModel Output="Mounts" Face="Top" />
+      <GCode Include="large-plate/recess.gcode" ToolId="5" />
+    </Machining>
+
+    <Machining Id="Hub" MachineDefinition="Vertical Turn" ToolSet="TurnTools">
+      <InputModel Output="Recess" Face="Top" />
+      <GCode Include="large-plate/hub.gcode" ToolId="6" />
+    </Machining>
+
+    <Machining Id="BoltCircle" MachineDefinition="Vertical Turn" ToolSet="TurnTools">
+      <InputModel Output="Hub" Face="Top" />
+      <GCode Include="large-plate/bolt-circle.gcode" ToolId="9" />
+    </Machining>
+
+    <Machining Id="Underside" MachineDefinition="Long Mill" ToolSet="MillTools">
+      <InputModel Output="BoltCircle" Face="Bottom" />
+      <GCode Include="large-plate/underside.gcode" ToolId="3" />
+    </Machining>
+
+    <Machining Id="FrontSlots" MachineDefinition="Long Mill" ToolSet="MillTools">
+      <InputModel Output="Underside" Face="Front" />
+      <GCode Include="large-plate/side-slots.gcode" ToolId="1" />
+    </Machining>
+
+    <Machining Id="BackSlots" MachineDefinition="Long Mill" ToolSet="MillTools">
+      <InputModel Output="FrontSlots" Face="Back" />
+      <GCode Include="large-plate/side-slots.gcode" ToolId="1" />
+    </Machining>
+
+    <Machining Id="LeftEnd" MachineDefinition="Long Mill" ToolSet="MillTools">
+      <InputModel Output="BackSlots" Face="Left" />
+      <GCode Include="large-plate/end.gcode" ToolId="3" />
+    </Machining>
+
+    <Machining Id="RightEnd" MachineDefinition="Long Mill" ToolSet="MillTools">
+      <InputModel Output="LeftEnd" Face="Right" />
+      <GCode Include="large-plate/end.gcode" ToolId="3" />
+    </Machining>
+
+    <Machining Id="Pockets" MachineDefinition="Long Mill" ToolSet="MillTools">
+      <InputModel Output="RightEnd" Face="Top" />
+      <GCode Include="large-plate/pockets.gcode" ToolId="4" />
+    </Machining>
+
+    <Machining Id="Counterbores" MachineDefinition="Long Mill" ToolSet="MillTools">
+      <InputModel Output="Pockets" Face="Top" />
+      <GCode Include="large-plate/counterbores.gcode" ToolId="1" />
+    </Machining>
+  </Playlist>
+</Project>

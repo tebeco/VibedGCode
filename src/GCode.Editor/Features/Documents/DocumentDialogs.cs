@@ -6,9 +6,10 @@ namespace GCode.Editor.Features.Documents;
 
 public sealed class DocumentDialogs(Window owner) : IDocumentDialogs
 {
+    private static readonly string[] ProgramPatterns = ["*.gcode", "*.nc", "*.tap", "*.ngc", "*.gco", "*.gc"];
     private static readonly FilePickerFileType[] FileTypes =
     [
-        new("G-code") { Patterns = ["*.gcode", "*.nc", "*.tap", "*.ngc", "*.gco", "*.gc"] },
+        new("G-code") { Patterns = ProgramPatterns },
         FilePickerFileTypes.All
     ];
 
@@ -16,7 +17,14 @@ public sealed class DocumentDialogs(Window owner) : IDocumentDialogs
     {
         using var file = (await owner.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
         {
-            Title = "Open G-code", FileTypeFilter = FileTypes, AllowMultiple = false
+            Title = "Open G-code or project",
+            FileTypeFilter =
+            [
+                new("G-code and projects") { Patterns = [.. ProgramPatterns, "*.gcodeproj"] },
+                new("G-code projects") { Patterns = ["*.gcodeproj"] },
+                .. FileTypes
+            ],
+            AllowMultiple = false
         })).FirstOrDefault();
         return LocalPath(file);
     }

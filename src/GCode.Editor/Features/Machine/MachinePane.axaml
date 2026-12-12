@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:i="clr-namespace:Avalonia.Xaml.Interactivity;assembly=Xaml.Behaviors.Interactivity"
              xmlns:m="clr-namespace:GCode.Editor.Features.Machine"
+             xmlns:sim="clr-namespace:GCode.Simulation;assembly=GCode.Simulation"
              x:Class="GCode.Editor.Features.Machine.MachinePane" x:DataType="m:MachineViewModel">
   <UserControl.Styles>
     <Style Selector="ComboBox">
@@ -32,13 +33,25 @@
   <Grid RowDefinitions="42,*,Auto,Auto" Background="#161C25" IsEnabled="{Binding !IsLoading}">
     <Border BorderBrush="#2C3543" BorderThickness="0,0,0,1" Padding="16,0,8,0">
       <Grid ColumnDefinitions="Auto,*,Auto,Auto">
-        <StackPanel Orientation="Horizontal" Spacing="9" VerticalAlignment="Center">
+        <StackPanel Orientation="Horizontal" Spacing="9" VerticalAlignment="Center" IsVisible="{Binding !Inspecting}">
           <Path Stroke="#59DDC3" StrokeThickness="1.5" StrokeJoin="Round"
                 Data="M1 5 L9 1 17 5 17 14 9 18 1 14 Z M1 5 L9 9 17 5 M9 9 V18" />
-          <TextBlock Text="Machine" FontWeight="SemiBold" VerticalAlignment="Center" />
+          <TextBlock Text="{Binding Definition.Name}" IsVisible="{Binding IsProject}" FontWeight="SemiBold"
+                     ToolTip.Tip="{Binding Travel}" MaxWidth="190" TextTrimming="CharacterEllipsis" />
+          <ComboBox x:Name="MachineSelector" ItemsSource="{Binding Definitions}" IsVisible="{Binding !IsProject}"
+                    SelectedItem="{Binding Definition, Mode=TwoWay}" AutomationProperties.Name="Machine definition"
+                    ToolTip.Tip="{Binding Travel}" MaxWidth="190">
+            <ComboBox.ItemTemplate>
+              <DataTemplate x:DataType="sim:MachineDefinition">
+                <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+              </DataTemplate>
+            </ComboBox.ItemTemplate>
+          </ComboBox>
         </StackPanel>
-        <TextBlock Grid.Column="1" Text="{Binding StockName}" Classes="caption" Margin="14,0,6,0"
+        <TextBlock Grid.Column="1" Text="{Binding StockName}" Classes="caption" Margin="14,0,6,0" IsVisible="{Binding !Inspecting}"
                    TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding StockName}" />
+        <TextBlock Grid.ColumnSpan="2" Text="{Binding PreviewTitle}" IsVisible="{Binding Inspecting}"
+                   VerticalAlignment="Center" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
         <Button Grid.Column="2" Classes="tool" Command="{Binding CenterCommand}" x:Name="CenterView"
                 ToolTip.Tip="Fit the stock and tool without rotating">
           <StackPanel Orientation="Horizontal" Spacing="7">
@@ -63,7 +76,7 @@
           <m:ViewportBehavior />
         </i:Interaction.Behaviors>
       </Image>
-      <Grid IsHitTestVisible="False" Margin="16,12" VerticalAlignment="Top" ColumnDefinitions="*,Auto">
+      <Grid IsHitTestVisible="False" Margin="16,12" VerticalAlignment="Top" ColumnDefinitions="*,Auto" IsVisible="{Binding !Inspecting}">
         <TextBlock Text="{Binding Coordinates}" FontFamily="Menlo,Consolas,DejaVu Sans Mono,monospace"
                    Foreground="#C3D2E5" FontSize="12" />
         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
@@ -71,6 +84,10 @@
           <TextBlock Text="{Binding Removed}" Foreground="#59DDC3" FontSize="12" />
         </StackPanel>
       </Grid>
+      <Border IsVisible="{Binding ShowMachiningLabel}" Background="#DD233D40" VerticalAlignment="Top"
+              HorizontalAlignment="Left" Margin="16,38,16,0" CornerRadius="5" Padding="10,5" IsHitTestVisible="False">
+        <TextBlock Text="{Binding MachiningLabel}" TextTrimming="CharacterEllipsis" Foreground="#7FECD6" FontSize="12" />
+      </Border>
       <Canvas Width="88" Height="88" IsHitTestVisible="False" HorizontalAlignment="Left"
               VerticalAlignment="Bottom" Margin="12,0,0,12">
         <Canvas.Styles>
@@ -92,7 +109,7 @@
         <TextBlock Canvas.Left="{Binding AxisZ.X}" Canvas.Top="{Binding AxisZ.Y}" Text="Z" Foreground="#74BBFF" Margin="-4,-7" />
         <Ellipse Canvas.Left="41" Canvas.Top="41" Width="6" Height="6" Fill="White" />
       </Canvas>
-      <TextBlock Text="Drag to rotate    ·    Ctrl + drag to pan    ·    Cmd + drag or scroll to zoom"
+      <TextBlock Text="Drag to rotate    ·    Ctrl + drag to pan    ·    Scroll to zoom"
                  Classes="muted" IsHitTestVisible="False" HorizontalAlignment="Right"
                  VerticalAlignment="Bottom" Margin="0,0,16,12" FontSize="11" />
 
@@ -122,6 +139,7 @@
             <NumericUpDown Grid.Row="1" Grid.Column="1" Value="{Binding Length, Mode=TwoWay}" Maximum="150" />
             <Button Grid.Row="1" Grid.Column="2" Content="Apply tool" Classes="action" Command="{Binding ApplyToolCommand}" />
           </Grid>
+          <TextBlock Classes="muted" Text="{Binding Travel}" />
           <TextBlock Classes="muted" Text="Stock and tool changes rewind playback and restore the material." />
         </StackPanel>
       </Border>
@@ -134,19 +152,35 @@
     </Grid>
 
     <Border Grid.Row="2" BorderBrush="#2C3543" BorderThickness="0,1" Padding="12,10">
-      <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto,Auto,Auto" ColumnSpacing="9">
-        <ToggleButton Content="Setup" IsChecked="{Binding SetupOpen, Mode=TwoWay}" ToolTip.Tip="Block size and tool dimensions" />
-        <Button Grid.Column="1" Content="Import STL" Command="{Binding ImportStlCommand}" />
-        <TextBlock Grid.Column="2" Text="{Binding StockSize}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding StockSize}" Classes="caption" />
-        <ComboBox Grid.Column="3" ItemsSource="{Binding Kinds}" SelectedItem="{Binding Kind, Mode=TwoWay}"
-                  AutomationProperties.Name="Tool type" MinWidth="82" />
-        <TextBlock Grid.Column="4" Classes="caption" Text="Flutes" />
-        <ComboBox Grid.Column="5" ItemsSource="{Binding FluteCounts}" SelectedItem="{Binding Flutes, Mode=TwoWay}"
-                  AutomationProperties.Name="Cutting edges" MinWidth="58" />
-        <TextBlock Grid.Column="6" Text="{Binding ToolSize}" Classes="caption" ToolTip.Tip="Diameter × cutting length" />
+      <Grid>
+        <Grid IsVisible="{Binding ShowMachiningLabel}" ColumnDefinitions="Auto,Auto,Auto,Auto,*" ColumnSpacing="10" Height="32">
+          <TextBlock Text="{Binding ActiveTool.Id, StringFormat='T{0}'}" Foreground="#7FECD6" VerticalAlignment="Center" FontWeight="SemiBold" />
+          <TextBlock Grid.Column="1" Text="{Binding Kind}" Foreground="#7FECD6" FontWeight="SemiBold" VerticalAlignment="Center" />
+          <TextBlock Grid.Column="2" Text="{Binding ToolSize}" Classes="caption" />
+          <TextBlock Grid.Column="3" Classes="caption" IsVisible="{Binding HasFlutes}"
+                     Text="{Binding Flutes, StringFormat='Flutes  {0}'}" />
+          <TextBlock Grid.Column="4" Classes="caption" Text="{Binding UpcomingMachining}" HorizontalAlignment="Right"
+                     TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding UpcomingMachining}" />
+        </Grid>
+        <Grid IsVisible="{Binding !IsProject}" IsEnabled="{Binding !Inspecting}" ColumnDefinitions="Auto,Auto,*,Auto,Auto,Auto,Auto" ColumnSpacing="9">
+          <ToggleButton Content="Setup" IsChecked="{Binding SetupOpen, Mode=TwoWay}" ToolTip.Tip="Block size and tool dimensions" />
+          <Button Grid.Column="1" Content="Import STL" Command="{Binding ImportStlCommand}" />
+          <TextBlock Grid.Column="2" Text="{Binding StockSize}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding StockSize}" Classes="caption" />
+          <ComboBox Grid.Column="3" ItemsSource="{Binding Kinds}" SelectedItem="{Binding Kind, Mode=TwoWay}"
+                    AutomationProperties.Name="Tool type" MinWidth="82" />
+          <TextBlock Grid.Column="4" Classes="caption" Text="Flutes" IsVisible="{Binding HasFlutes}" />
+          <ComboBox Grid.Column="5" ItemsSource="{Binding FluteCounts}" SelectedItem="{Binding Flutes, Mode=TwoWay}" IsVisible="{Binding HasFlutes}"
+                    AutomationProperties.Name="Cutting edges" MinWidth="58" />
+          <TextBlock Grid.Column="6" Text="{Binding ToolSize}" Classes="caption" ToolTip.Tip="Diameter × cutting length" />
+        </Grid>
+        <Grid IsVisible="{Binding Inspecting}" Background="#161C25" ColumnDefinitions="*,Auto" ColumnSpacing="8">
+          <TextBlock Text="{Binding PreviewDetails}" Classes="caption" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding PreviewDetails}" />
+          <Button Grid.Column="1" Classes="action" x:Name="ReturnPreview" Content="Back to program"
+                  Command="{Binding ReturnToPlaybackCommand}" />
+        </Grid>
       </Grid>
     </Border>
-    <Grid Grid.Row="3" ColumnDefinitions="Auto,Auto,Auto,*,Auto" Margin="12,11" ColumnSpacing="8">
+    <Grid Grid.Row="3" ColumnDefinitions="Auto,Auto,Auto,*,Auto" Margin="12,11" ColumnSpacing="8" IsEnabled="{Binding !EditLocked}">
       <Button x:Name="PlayButton" Background="#59DDC3" Foreground="#102625" CornerRadius="6" FontWeight="SemiBold"
               Width="100" HorizontalContentAlignment="Center" Command="{Binding PlayCommand}">
         <StackPanel Orientation="Horizontal" Spacing="8">

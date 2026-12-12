@@ -5,6 +5,7 @@
         xmlns:i="clr-namespace:Avalonia.Xaml.Interactivity;assembly=Xaml.Behaviors.Interactivity"
         xmlns:files="clr-namespace:GCode.Editor.Features.Documents"
         xmlns:machine="clr-namespace:GCode.Editor.Features.Machine"
+        xmlns:explorer="clr-namespace:GCode.Editor.Features.Explorer"
         xmlns:sim="clr-namespace:GCode.Simulation;assembly=GCode.Simulation"
         xmlns:editing="clr-namespace:GCode.Editor.Features.Editing"
         xmlns:complete="clr-namespace:GCode.Editor.Features.Completion"
@@ -37,6 +38,12 @@
   </Window.Resources>
   <Window.Styles>
     <StyleInclude Source="Features/Editing/EditorStyles.axaml" />
+    <Style Selector="edit|TextEditor">
+      <Setter Property="FontSize" Value="17" />
+    </Style>
+    <Style Selector="edit|TextEditor.xml">
+      <Setter Property="FontSize" Value="14" />
+    </Style>
     <Style Selector="Button.row">
       <Setter Property="HorizontalAlignment" Value="Stretch" />
       <Setter Property="HorizontalContentAlignment" Value="Stretch" />
@@ -83,7 +90,7 @@
       <Setter Property="Width" Value="1" />
       <Setter Property="Height" Value="22" />
       <Setter Property="Background" Value="#333E4D" />
-      <Setter Property="Margin" Value="8,0" />
+      <Setter Property="Margin" Value="6,0" />
     </Style>
     <Style Selector="ListBoxItem">
       <Setter Property="Padding" Value="0" />
@@ -121,7 +128,7 @@
               <Path Data="M1,1 H13 L17,5 V17 H1 Z M5,1 V7 H12 V1 M5,17 V11 H13 V17" /><TextBlock Text="Save" />
             </StackPanel>
           </Button>
-          <Button Classes="tool" Command="{Binding Files.SaveAsCommand}" Content="Save as…" />
+          <Button Classes="tool" Command="{Binding Files.SaveAsCommand}" Content="Save as…" IsVisible="{Binding !Files.IsProject}" />
           <Border Classes="divider" />
           <Button Classes="tool" x:Name="UndoButton" Command="{Binding Editing.UndoCommand}" ToolTip.Tip="Undo" AutomationProperties.Name="Undo">
             <Path Data="M6,0 L1,5 6,10 M1,5 H11 A6,6 0 0 1 11,17 H5" />
@@ -130,110 +137,144 @@
             <Path Data="M12,0 L17,5 12,10 M17,5 H7 A6,6 0 0 0 7,17 H13" />
           </Button>
           <Border Classes="divider" />
-          <Button Classes="tool" Content="Drill demo" Command="{Binding LoadExampleCommand}"
+          <Button Classes="tool" x:Name="DrillDemo" Content="Drill demo" Command="{Binding LoadExampleCommand}"
                   CommandParameter="{x:Static sim:CutterKind.Drill}" />
           <Button Classes="tool" x:Name="MillDemo" Content="Mill demo" Command="{Binding LoadExampleCommand}"
                   CommandParameter="{x:Static sim:CutterKind.Mill}" />
+          <Button Classes="tool" x:Name="TurnDemo" Content="Turn demo" Command="{Binding LoadExampleCommand}"
+                  CommandParameter="{x:Static sim:CutterKind.Turn}" />
         </StackPanel>
-        <Button Grid.Column="2" Classes="tool" Command="{Binding Completion.SuggestCommand}" Background="#233D40"
-                Foreground="#7FECD6" ToolTip.Tip="Show completions (Ctrl+Space)">
-          <StackPanel Orientation="Horizontal" Spacing="8">
-            <TextBlock Text="Suggest" FontWeight="SemiBold" />
-            <TextBlock Text="Ctrl+Space" Opacity="0.8" FontSize="11" VerticalAlignment="Center" />
-          </StackPanel>
-        </Button>
+        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="5">
+          <Button Classes="tool" Command="{Binding Completion.SuggestCommand}" Content="Suggest"
+                  IsVisible="{Binding Completion.IsEnabled}" ToolTip.Tip="Show completions (Ctrl+Space)" />
+          <Button Classes="tool" x:Name="ToggleExplorer" Command="{Binding Explorer.TogglePanelCommand}"
+                  Background="#233D40" Foreground="#7FECD6" ToolTip.Tip="Toggle explorer and tool library">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <Path Data="M1 1 H18 V15 H1 Z M11 1 V15" />
+              <TextBlock Text="Explorer" FontWeight="SemiBold" />
+            </StackPanel>
+          </Button>
+        </StackPanel>
       </Grid>
     </Border>
 
-    <Grid Grid.Row="1">
-      <Grid.ColumnDefinitions>
-        <ColumnDefinition Width="58*" MinWidth="555" />
-        <ColumnDefinition Width="5" />
-        <ColumnDefinition Width="42*" MinWidth="400" />
-      </Grid.ColumnDefinitions>
-      <machine:MachinePane DataContext="{Binding Machine}" />
-      <GridSplitter Grid.Column="1" Background="#2C3543" ResizeDirection="Columns" />
-      <Grid Grid.Column="2" RowDefinitions="42,*,184">
-        <Border Background="#161C25" BorderBrush="#2C3543" BorderThickness="0,0,0,1" Padding="20,0">
-          <DockPanel VerticalAlignment="Center">
-            <TextBlock Text="&lt;/&gt;" Foreground="#59DDC3" FontWeight="Bold" Margin="0,0,10,0" />
-            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="14" Margin="10,0,0,0">
-              <TextBlock IsVisible="{Binding Files.IsModified}" Text="Unsaved" Classes="muted" />
-              <TextBlock Text="{Binding Machine.LineLabel}" Foreground="#59DDC3" />
-              <TextBlock Text="{Binding Machine.NextLabel}" Foreground="#FFBB5C" />
-            </StackPanel>
-            <TextBlock Text="{Binding Files.FileName}" TextTrimming="CharacterEllipsis" FontWeight="Medium" />
-          </DockPanel>
-        </Border>
-        <Grid Grid.Row="1" x:Name="EditorSurface" ClipToBounds="True">
-          <edit:TextEditor x:Name="Editor" Margin="12,14,0,0" ShowLineNumbers="True" LineNumbersMargin="6,0,14,0"
-                           Document="{Binding Document, Mode=OneWay}"
-                           FontFamily="Menlo,Cascadia Mono,Consolas,DejaVu Sans Mono,monospace" FontSize="17"
-                           Foreground="#E1E7F0" Background="#11151C" LineNumbersForeground="#73849D"
-                           HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
-            <edit:TextEditor.Options>
-              <edit:TextEditorOptions HighlightCurrentLine="True" LineHeightFactor="1.5" />
-            </edit:TextEditor.Options>
-            <i:Interaction.Behaviors>
-              <editing:EditingBehavior ActiveLineBrush="#59DDC3" NextLineBrush="#FFBB5C">
-                <editing:EditingBehavior.Colorizer>
-                  <editing:GCodeColorizer GCommand="#74BBFF" MCommand="#C4A0FF" Parameter="#59DDC3"
-                                          Number="#FFCA85" Comment="#8292A7" Error="#FF9090" />
-                </editing:EditingBehavior.Colorizer>
-              </editing:EditingBehavior>
-              <complete:CompletionBehavior SuggestionList="{Binding #Suggestions}" />
-            </i:Interaction.Behaviors>
-          </edit:TextEditor>
-          <Border x:Name="SuggestionPanel" IsVisible="{Binding Completion.IsOpen}"
-                  HorizontalAlignment="Left" VerticalAlignment="Top"
-                  BorderBrush="#425367" BorderThickness="1" CornerRadius="7"
-                  Background="#1F2835" Padding="3,5" Width="322" BoxShadow="0 5 18 0 #55000000">
-            <ListBox x:Name="Suggestions" ItemsSource="{Binding Completion.Items}"
-                     SelectedIndex="{Binding Completion.SelectedIndex, Mode=TwoWay}" Background="Transparent" Padding="0" MaxHeight="218"
-                     ScrollViewer.HorizontalScrollBarVisibility="Disabled" ItemTemplate="{StaticResource CompletionItem}" />
+    <Grid Grid.Row="1" ColumnDefinitions="*,Auto" IsEnabled="{Binding !Machine.IsSeeking}">
+      <Grid>
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="55*" MinWidth="432" />
+          <ColumnDefinition Width="5" />
+          <ColumnDefinition Width="45*" MinWidth="302" />
+        </Grid.ColumnDefinitions>
+        <machine:MachinePane DataContext="{Binding Machine}" />
+        <GridSplitter Grid.Column="1" Background="#2C3543" ResizeDirection="Columns" />
+        <Grid Grid.Column="2" RowDefinitions="42,*,184">
+          <explorer:SourceTabs IsVisible="{Binding Files.IsProject}" DataContext="{Binding Explorer}" />
+          <Border Background="#161C25" BorderBrush="#2C3543" BorderThickness="0,0,0,1" Padding="20,0" IsVisible="{Binding !Files.IsProject}">
+            <DockPanel VerticalAlignment="Center">
+              <TextBlock Text="&lt;/&gt;" Foreground="#59DDC3" FontWeight="Bold" Margin="0,0,10,0" />
+              <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="14" Margin="10,0,0,0">
+                <TextBlock IsVisible="{Binding Files.IsModified}" Text="Unsaved" Classes="muted" />
+                <TextBlock Text="{Binding Machine.LineLabel}" Foreground="#59DDC3" />
+                <TextBlock Text="{Binding Machine.NextLabel}" Foreground="#FFBB5C" />
+              </StackPanel>
+              <TextBlock Text="{Binding Files.FileName}" TextTrimming="CharacterEllipsis" FontWeight="Medium" />
+            </DockPanel>
+          </Border>
+          <Grid Grid.Row="1" x:Name="EditorSurface" ClipToBounds="True">
+            <edit:TextEditor x:Name="Editor" Margin="12,14,0,0" ShowLineNumbers="True" LineNumbersMargin="6,0,14,0"
+                             IsReadOnly="{Binding Files.IsReadOnly}"
+                             Document="{Binding Document, Mode=OneWay}"
+                             FontFamily="Menlo,Cascadia Mono,Consolas,DejaVu Sans Mono,monospace"
+                             Classes.xml="{Binding Explorer.IsXml}" WordWrap="{Binding Explorer.IsXml, Mode=OneWay}"
+                             Foreground="#E1E7F0" Background="#11151C" LineNumbersForeground="#73849D"
+                             HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+              <edit:TextEditor.Options>
+                <edit:TextEditorOptions HighlightCurrentLine="True" LineHeightFactor="1.5" />
+              </edit:TextEditor.Options>
+              <i:Interaction.Behaviors>
+                <editing:EditingBehavior ActiveLineBrush="#59DDC3" NextLineBrush="#FFBB5C">
+                  <editing:EditingBehavior.Colorizer>
+                    <editing:GCodeColorizer GCommand="#74BBFF" MCommand="#C4A0FF" Parameter="#59DDC3"
+                                            Number="#FFCA85" Comment="#8292A7" Error="#FF9090" />
+                  </editing:EditingBehavior.Colorizer>
+                </editing:EditingBehavior>
+                <complete:CompletionBehavior SuggestionList="{Binding #Suggestions}" />
+              </i:Interaction.Behaviors>
+            </edit:TextEditor>
+            <Border x:Name="SuggestionPanel" IsVisible="{Binding Completion.IsOpen}"
+                    HorizontalAlignment="Left" VerticalAlignment="Top"
+                    BorderBrush="#425367" BorderThickness="1" CornerRadius="7"
+                    Background="#1F2835" Padding="3,5" Width="322" BoxShadow="0 5 18 0 #55000000">
+              <ListBox x:Name="Suggestions" ItemsSource="{Binding Completion.Items}"
+                       SelectedIndex="{Binding Completion.SelectedIndex, Mode=TwoWay}" Background="Transparent" Padding="0" MaxHeight="218"
+                       ScrollViewer.HorizontalScrollBarVisibility="Disabled" ItemTemplate="{StaticResource CompletionItem}" />
+            </Border>
+          </Grid>
+          <explorer:ToolSetPane Grid.Row="2" DataContext="{Binding Explorer}" IsVisible="{Binding Files.IsReadOnly}" />
+          <Border Grid.Row="2" Background="#161C25" BorderBrush="#2C3543" BorderThickness="0,1,0,0" IsVisible="{Binding !Files.IsReadOnly}">
+            <Grid RowDefinitions="40,*" ColumnDefinitions="*,1,*">
+              <Border Grid.Column="1" Grid.RowSpan="2" Background="#2C3543" />
+              <Border Padding="18,0" BorderBrush="#2C3543" BorderThickness="0,0,0,1">
+                <DockPanel VerticalAlignment="Center">
+                  <TextBlock Text="Block inspector" FontWeight="SemiBold" IsVisible="{Binding !Explorer.IsXml}" />
+                  <TextBlock Text="Project XML" FontWeight="SemiBold" IsVisible="{Binding Explorer.IsXml}" />
+                  <TextBlock Text="{Binding Editing.Line, StringFormat='Line {0}'}" Classes="muted" HorizontalAlignment="Right" />
+                </DockPanel>
+              </Border>
+              <ScrollViewer Grid.Row="1" Padding="16,10">
+                <StackPanel>
+                  <ItemsControl x:Name="WordList" ItemsSource="{Binding Inspector.Words}" ItemTemplate="{StaticResource InspectionItem}" />
+                  <TextBlock Text="{Binding Inspector.Error}" Foreground="#FF9F9F" TextWrapping="Wrap" />
+                  <StackPanel IsVisible="{Binding !Explorer.IsXml}">
+                    <TextBlock Text="No words on this line" Classes="muted" IsVisible="{Binding Inspector.IsEmpty}" />
+                  </StackPanel>
+                  <TextBlock IsVisible="{Binding Explorer.IsXml}" TextWrapping="Wrap" Classes="muted"
+                             Text="Use model IDs from the Library. Save checks all programs and reloads the project." />
+                </StackPanel>
+              </ScrollViewer>
+              <Border Grid.Column="2" BorderBrush="#2C3543" BorderThickness="0,0,0,1" Padding="18,12">
+                <DockPanel>
+                  <TextBlock Text="Problems" FontWeight="SemiBold" />
+                  <TextBlock Text="{Binding Problems.Items.Count}" Classes="muted" HorizontalAlignment="Right" />
+                </DockPanel>
+              </Border>
+              <Grid Grid.Column="2" Grid.Row="1">
+                <ListBox x:Name="Problems" Background="Transparent" Margin="4,8" ItemsSource="{Binding Problems.Items}"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled" ItemTemplate="{StaticResource DiagnosticsItem}" />
+                <StackPanel IsVisible="{Binding !Problems.Items.Count}" Orientation="Horizontal" Spacing="9" Margin="14,12" VerticalAlignment="Top">
+                  <Path Data="M1,7 L5,11 L14,2" Stroke="#59DDC3" StrokeThickness="1.8"
+                        StrokeLineCap="Round" StrokeJoin="Round" VerticalAlignment="Center" />
+                  <TextBlock Text="No syntax errors" Foreground="#BBC8D9" />
+                </StackPanel>
+              </Grid>
+            </Grid>
           </Border>
         </Grid>
-        <Border Grid.Row="2" Background="#161C25" BorderBrush="#2C3543" BorderThickness="0,1,0,0">
-          <Grid RowDefinitions="40,*" ColumnDefinitions="*,1,*">
-            <Border Grid.Column="1" Grid.RowSpan="2" Background="#2C3543" />
-            <Border Padding="18,0" BorderBrush="#2C3543" BorderThickness="0,0,0,1">
-              <DockPanel VerticalAlignment="Center">
-                <TextBlock Text="Block inspector" FontWeight="SemiBold" />
-                <TextBlock Text="{Binding Editing.Line, StringFormat='Line {0}'}" Classes="muted" HorizontalAlignment="Right" />
-              </DockPanel>
-            </Border>
-            <ScrollViewer Grid.Row="1" Padding="16,10">
-              <StackPanel>
-                <ItemsControl x:Name="WordList" ItemsSource="{Binding Inspector.Words}" ItemTemplate="{StaticResource InspectionItem}" />
-                <TextBlock Text="{Binding Inspector.Error}" Foreground="#FF9F9F" TextWrapping="Wrap" />
-                <TextBlock Text="No words on this line" Classes="muted" IsVisible="{Binding Inspector.IsEmpty}" />
-              </StackPanel>
-            </ScrollViewer>
-            <Border Grid.Column="2" BorderBrush="#2C3543" BorderThickness="0,0,0,1" Padding="18,12">
-              <DockPanel>
-                <TextBlock Text="Problems" FontWeight="SemiBold" />
-                <TextBlock Text="{Binding Problems.Items.Count}" Classes="muted" HorizontalAlignment="Right" />
-              </DockPanel>
-            </Border>
-            <Grid Grid.Column="2" Grid.Row="1">
-              <ListBox x:Name="Problems" Background="Transparent" Margin="4,8" ItemsSource="{Binding Problems.Items}"
-                       ScrollViewer.HorizontalScrollBarVisibility="Disabled" ItemTemplate="{StaticResource DiagnosticsItem}" />
-              <StackPanel IsVisible="{Binding !Problems.Items.Count}" Orientation="Horizontal" Spacing="9" Margin="14,12" VerticalAlignment="Top">
-                <Path Data="M1,7 L5,11 L14,2" Stroke="#59DDC3" StrokeThickness="1.8"
-                      StrokeLineCap="Round" StrokeJoin="Round" VerticalAlignment="Center" />
-                <TextBlock Text="No syntax errors" Foreground="#BBC8D9" />
-              </StackPanel>
-            </Grid>
-          </Grid>
-        </Border>
+      </Grid>
+      <Grid Grid.Column="{Binding Explorer.DockColumn}" HorizontalAlignment="Right" IsVisible="{Binding Explorer.IsOpen}">
+        <explorer:ExplorerPane DataContext="{Binding Explorer}" />
       </Grid>
     </Grid>
 
+    <Border Grid.Row="1" IsVisible="{Binding Machine.IsSeeking}" Background="#B0101720">
+      <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="12">
+        <TextBlock Text="Applying earlier operations…" />
+        <ProgressBar Height="4" IsIndeterminate="True" Foreground="#59DDC3" />
+      </StackPanel>
+    </Border>
     <Border Grid.Row="2" Background="#1B222D" BorderBrush="#2C3543" BorderThickness="0,1,0,0" Padding="18,8">
       <DockPanel>
         <StackPanel Orientation="Horizontal" Spacing="9">
-          <TextBlock Text="G-code" Foreground="#74DEC9" FontSize="12" />
+          <TextBlock Text="G-code" Foreground="#74DEC9" FontSize="12" IsVisible="{Binding !Explorer.IsXml}" />
+          <TextBlock Text="Project XML" Foreground="#74DEC9" FontSize="12" IsVisible="{Binding Explorer.IsXml}" />
+          <TextBlock Text="Preview" IsVisible="{Binding Files.IsReadOnly}" Classes="muted" />
+          <TextBlock Text="Editing" IsVisible="{Binding Files.IsEditingProject}" Classes="muted" />
+          <TextBlock Text="Unsaved" IsVisible="{Binding Files.IsModified}" Foreground="#FFBB5C" FontSize="12" />
           <TextBlock Text="{Binding Editing.LineCount}" Classes="muted" />
+          <StackPanel Orientation="Horizontal" Spacing="12" IsVisible="{Binding Explorer.ShowPlaybackLines}">
+            <TextBlock Text="{Binding Machine.LineLabel}" Foreground="#59DDC3" FontSize="12" />
+            <TextBlock Text="{Binding Machine.NextLabel}" Foreground="#FFBB5C" FontSize="12" />
+          </StackPanel>
         </StackPanel>
         <StackPanel Orientation="Horizontal" Spacing="18" HorizontalAlignment="Right">
           <TextBlock Classes="muted">

@@ -1,0 +1,41 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:e="clr-namespace:GCode.Editor.Features.Explorer"
+             x:Class="GCode.Editor.Features.Explorer.ToolSetPane" x:DataType="e:ExplorerViewModel">
+  <UserControl.Styles>
+    <Style Selector="Button.row.active">
+      <Setter Property="Background" Value="#223D40" />
+      <Setter Property="Foreground" Value="#7FECD6" />
+    </Style>
+  </UserControl.Styles>
+  <Grid RowDefinitions="39,*" Background="#161C25">
+    <Border BorderBrush="#2C3543" BorderThickness="0,1" Padding="16,0">
+      <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+        <TextBlock Text="Tool set" FontWeight="SemiBold" VerticalAlignment="Center" />
+        <TextBlock Grid.Column="1" Text="{Binding CurrentMachine.Definition.Name}" Classes="muted"
+                   TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+      </Grid>
+    </Border>
+    <ListBox Grid.Row="1" ItemsSource="{Binding CurrentMachine.Tools}" Margin="6,5" x:Name="ActiveToolList"
+             Background="Transparent" AutoScrollToSelectedItem="True" SelectedItem="{Binding MountedTool, Mode=OneWay}"
+             ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+        <ListBox.ItemTemplate>
+          <DataTemplate x:DataType="e:ToolItem">
+            <Button Classes="row" Classes.active="{Binding IsActive}" CornerRadius="5"
+                    Command="{Binding InspectCommand}" ToolTip.Tip="{Binding Model.Id}" Padding="9,8">
+              <Grid ColumnDefinitions="40,*,Auto,65" ColumnSpacing="8">
+                <TextBlock Text="{Binding Number}" FontWeight="SemiBold" />
+                <TextBlock Grid.Column="1" Text="{Binding Model.Name}" TextTrimming="CharacterEllipsis" />
+                <TextBlock Grid.Column="2" Text="{Binding Diameter}" />
+                <StackPanel Grid.Column="3" IsVisible="{Binding IsActive}" Orientation="Horizontal"
+                            HorizontalAlignment="Right" Spacing="6">
+                  <Ellipse Fill="#59DDC3" Width="6" Height="6" VerticalAlignment="Center" />
+                  <TextBlock Text="In use" Foreground="#7FECD6" FontSize="12" />
+                </StackPanel>
+              </Grid>
+            </Button>
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+    </ListBox>
+  </Grid>
+</UserControl>

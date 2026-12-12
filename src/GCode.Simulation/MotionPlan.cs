@@ -3,20 +3,28 @@ using System.Numerics;
 namespace GCode.Simulation;
 
 /// <summary>One straight segment of tool-tip travel in millimeters, or a pause if its endpoints coincide.</summary>
-public sealed record Motion(int LineNumber, Vector3 Start, Vector3 End, double Seconds, bool Rapid);
+public sealed record Motion(int LineNumber, Vector3 Start, Vector3 End, double Seconds, bool Rapid)
+{
+    /// <summary>Mounted tool for this segment. Standalone previews use the manually chosen cutter.</summary>
+    public Tool? Tool { get; init; }
+}
 
 /// <summary>Converts source blocks to timed moves. Segments of one arc or cycle share a source line.</summary>
 public static class MotionPlan
 {
     /// <summary>Plans a three-axis preview from the supplied tip position in millimeters.</summary>
     /// <exception cref="InvalidOperationException">A block uses unsupported or inconsistent motion parameters.</exception>
-    public static IReadOnlyList<Motion> Create(GCodeProgram program, Vector3 start)
+    public static IReadOnlyList<Motion> Create(GCodeProgram program, Vector3 start) =>
+        Create(program, start, false, null, null);
+
+    internal static IReadOnlyList<Motion> Create(GCodeProgram program, Vector3 start, bool turning,
+        ToolSet? toolSet, Tool? initialTool)
     {
         ArgumentNullException.ThrowIfNull(program);
         if (!float.IsFinite(start.LengthSquared()))
             throw new ArgumentOutOfRangeException(nameof(start));
 
-        var planner = new Planner(start);
+        var planner = new Planner(start, turning, toolSet, initialTool);
         foreach (var block in program)
         {
             planner.Add(block);
@@ -27,11 +35,13 @@ public static class MotionPlan
         return planner.Moves.AsReadOnly();
     }
 
-    private sealed class Planner(Vector3 start)
+    private sealed class Planner(Vector3 start, bool turning, ToolSet? toolSet, Tool? initialTool)
     {
         private const double RapidRate = 3000;
         private const double BlockPause = 0.18;
         private Vector3 _position = start;
+        private Tool? _mounted = initialTool;
+        private Tool? _selected;
         private int _line;
         private int _mode; // Default to G0.
         private bool _incremental;
@@ -46,6 +56,9 @@ public static class MotionPlan
         public void Add(GCodeBlock block)
         {
             _line = block.LineNumber;
+            // M6 applies before motion and plane selection in the same block, regardless of word order.
+            if (toolSet is not null)
+                SelectTool(block, toolSet);
             int? motion = null;
             bool dwell = false;
             if ((block.HasCode('G', 20) && block.HasCode('G', 21)) ||
@@ -65,10 +78,14 @@ public static class MotionPlan
                     case ('G', 20 or 21): _unit = word.Value == 20 ? 25.4 : 1; break;
                     case ('G', 90 or 91): _incremental = word.Value == 91; break;
                     case ('G', 98 or 99): _returnToInitial = word.Value == 98; break;
-                    // Fixed XY plane, no compensation, relative arc centers and feed per minute.
-                    case ('G', 17 or 40 or 49 or 91.1m or 94):
+                    // Fixed plane per tool, no compensation, relative arc centers and feed per minute.
+                    case ('G', 17) when !turning:
+                    case ('G', 18) when turning:
+                    case ('J', _) when !turning:
+                    case ('K', _) when turning:
+                    case ('G', 40 or 49 or 91.1m or 94):
                     case ('M', 2 or 3 or 4 or 5 or 6 or 7 or 8 or 9 or 30):
-                    case ('N' or 'O' or 'S' or 'T' or 'F' or 'X' or 'Y' or 'Z' or 'I' or 'J' or 'L' or 'R' or 'P', _):
+                    case ('N' or 'O' or 'S' or 'T' or 'F' or 'X' or 'Y' or 'Z' or 'I' or 'L' or 'R' or 'P', _):
                         break;
                     default: throw Error($"Unsupported simulation word {word}.");
                 }
@@ -78,7 +95,7 @@ public static class MotionPlan
                 _feed = feed > 0 ? (double)feed * _unit : throw Error("Feed rate must be positive.");
 
             bool axes = block.X.HasValue || block.Y.HasValue || block.Z.HasValue;
-            bool center = block['I'].HasValue || block['J'].HasValue;
+            bool center = block['I'].HasValue || block[turning ? 'K' : 'J'].HasValue;
             bool drillParameters = block['R'].HasValue || block['L'].HasValue;
             if (dwell)
             {
@@ -92,11 +109,16 @@ public static class MotionPlan
             if (_mode != 81)
                 _cycle = null;
             if (block['P'].HasValue || (_mode != 81 && drillParameters) || (_mode is not (2 or 3) && center))
-                throw Error("Unexpected motion parameter. Use I/J for XY arcs, R/L for G81 and P for G4.");
+                throw Error(turning ? "Unexpected motion parameter. Use I/K for XZ arcs and P for G4."
+                    : "Unexpected motion parameter. Use I/J for XY arcs, R/L for G81 and P for G4.");
 
             int before = Moves.Count;
             if (_mode == 81 && (axes || drillParameters || motion.HasValue))
+            {
+                if (turning)
+                    throw Error("Select a drill for G81 on the turning machine.");
                 Drill(block);
+            }
             else if (_mode is 2 or 3 && (axes || center))
                 Arc(block);
             else if (axes)
@@ -109,6 +131,35 @@ public static class MotionPlan
             // Mode changes and zero-length moves still get a visible turn in the player.
             if (Moves.Count == before)
                 Append(_position, BlockPause, _mode == 0);
+        }
+
+        private void SelectTool(GCodeBlock block, ToolSet tools)
+        {
+            bool select = false, change = false;
+            foreach (var word in block.Words)
+            {
+                if (word.Letter == 'T')
+                {
+                    if (select)
+                        throw Error("Multiple tool selections in one block.");
+                    select = true;
+                    if (word.Value is <= 0 or > int.MaxValue || word.Value != decimal.Truncate(word.Value))
+                        throw Error("T requires a positive integer tool ID.");
+                    try { _selected = tools.Get((int)word.Value); }
+                    catch (InvalidOperationException ex) { throw Error(ex.Message); }
+                }
+                else if (word is ('M', 6))
+                {
+                    if (change)
+                        throw Error("Multiple tool changes in one block.");
+                    change = true;
+                }
+            }
+
+            if (!change) return;
+            _mounted = _selected ?? throw Error("M6 requires a tool selected with T.");
+            _selected = null;
+            turning = _mounted.Cutter.Kind == CutterKind.Turn;
         }
 
         private float Distance(decimal value) => (float)((double)value * _unit);
@@ -133,7 +184,7 @@ public static class MotionPlan
             // Repeated cycles and arcs can expand a small input into a very large plan.
             if (Moves.Count >= 1_000_000)
                 throw Error("Preview exceeds one million motion segments.");
-            Moves.Add(new(_line, _position, end, seconds, rapid));
+            Moves.Add(new(_line, _position, end, seconds, rapid) { Tool = _mounted });
             _position = end;
         }
 
@@ -166,16 +217,20 @@ public static class MotionPlan
 
         private void Arc(GCodeBlock block)
         {
-            var origin = _position;
-            var target = Target(block);
-            double i = Distance(block['I'] ?? 0);
-            double j = Distance(block['J'] ?? 0);
+            // Use a right-handed coordinate frame. G18 rotates about +Y, so its plane axes are Z then X.
+            Vector3 InPlane(Vector3 p) => turning ? new(p.Z, p.X, p.Y) : p;
+            var origin = InPlane(_position);
+            var end = Target(block);
+            var target = InPlane(end);
+            double i = Distance(block[turning ? 'K' : 'I'] ?? 0);
+            double j = Distance(block[turning ? 'I' : 'J'] ?? 0);
             double cx = origin.X + i, cy = origin.Y + j;
             double radius = double.Hypot(i, j);
             if (radius == 0)
-                throw Error("An XY arc needs a nonzero I or J center offset.");
+                throw Error(turning ? "An XZ arc needs a nonzero I or K center offset."
+                    : "An XY arc needs a nonzero I or J center offset.");
             if (Math.Abs(double.Hypot(target.X - cx, target.Y - cy) - radius) > Math.Max(0.01, radius * 0.001))
-                throw Error("Arc endpoint is not on the circle defined by I and J.");
+                throw Error("Arc endpoint is not on the circle defined by the center offsets.");
 
             double first = Math.Atan2(-j, -i);
             double sweep = Math.Atan2(target.Y - cy, target.X - cx) - first;
@@ -195,10 +250,11 @@ public static class MotionPlan
             {
                 double t = n / segments;
                 var (sin, cos) = Math.SinCos(first + sweep * t);
-                Move(new((float)(cx + radius * cos), (float)(cy + radius * sin),
-                    (float)(origin.Z + (target.Z - origin.Z) * t)), false);
+                var point = new Vector3((float)(cx + radius * cos), (float)(cy + radius * sin),
+                    (float)(origin.Z + (target.Z - origin.Z) * t));
+                Move(turning ? new(point.Y, point.Z, point.X) : point, false);
             }
-            Move(target, false);
+            Move(end, false);
         }
 
         private InvalidOperationException Error(string reason) => new($"Line {_line}: {reason}");

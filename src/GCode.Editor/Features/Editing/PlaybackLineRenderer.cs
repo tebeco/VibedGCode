@@ -10,9 +10,11 @@ internal sealed class PlaybackLineRenderer(MachineViewModel machine, IBrush acti
     : IBackgroundRenderer
 {
     public KnownLayer Layer => KnownLayer.Background;
+    public bool IsVisible { get; set; }
 
     public void Draw(TextView textView, DrawingContext drawingContext)
     {
+        if (!IsVisible) return;
         DrawRow(machine.NextLine, next, 0.18);
         DrawRow(machine.ActiveLine, active, 0.20);
 

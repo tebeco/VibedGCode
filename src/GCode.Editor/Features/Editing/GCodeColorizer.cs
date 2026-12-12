@@ -8,6 +8,7 @@ namespace GCode.Editor.Features.Editing;
 
 public sealed partial class GCodeColorizer : DocumentColorizingTransformer
 {
+    public bool IsXml { get; set; }
     public IBrush GCommand { get; set; } = Brushes.LightBlue;
     public IBrush MCommand { get; set; } = Brushes.Plum;
     public IBrush Parameter { get; set; } = Brushes.Turquoise;
@@ -28,13 +29,26 @@ public sealed partial class GCodeColorizer : DocumentColorizingTransformer
     [GeneratedRegex(@";.*|\([^)]*\)?|%|[GgMm]\s*[+-]?[0-9]*\.?[0-9]*|[A-Za-z]|[0-9.+-]+")]
     private static partial Regex Tokens();
 
+    [GeneratedRegex(@"<!--.*?(?:-->|$)|""[^""]*""?|'[^']*'?|<[/?]?[\w:.-]*|[/?]?>|[\w:.-]+")]
+    private static partial Regex XmlTokens();
+
+    private IBrush XmlBrush(ReadOnlySpan<char> token) => token switch
+    {
+        ['<', '!', ..] => Comment,
+        ['"' or '\'', ..] => Number,
+        ['<' or '>' or '/' or '?', ..] => GCommand,
+        _ => Parameter
+    };
+
     protected override void ColorizeLine(DocumentLine line)
     {
         string text = CurrentContext.Document.GetText(line);
-        foreach (var token in Tokens().EnumerateMatches(text))
+        var tokens = IsXml ? XmlTokens() : Tokens();
+        foreach (var token in tokens.EnumerateMatches(text))
         {
             char first = text[token.Index];
-            var brush = first is ';' or '(' or '%' ? Comment
+            var brush = IsXml ? XmlBrush(text.AsSpan(token.Index, token.Length))
+                : first is ';' or '(' or '%' ? Comment
                 : char.IsAsciiLetter(first) ? WordBrush(first) : Number;
             int start = line.Offset + token.Index;
             ChangeLinePart(start, start + token.Length,
@@ -42,7 +56,7 @@ public sealed partial class GCodeColorizer : DocumentColorizingTransformer
         }
 
         if (Problems.TryGetValue(line.LineNumber - 1, out var diagnostic)
-            && diagnostic.Column + diagnostic.Length <= line.Length)
+            && diagnostic.Length > 0 && diagnostic.Column + diagnostic.Length <= line.Length)
         {
             int start = line.Offset + diagnostic.Column;
             ChangeLinePart(start, start + diagnostic.Length, element =>
