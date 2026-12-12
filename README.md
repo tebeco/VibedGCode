@@ -1,34 +1,102 @@
 # GCode
 
-Edit G-code with syntax highlighting, autocomplete and live error reporting.
-The Avalonia desktop editor includes a block inspector that explains each
-word on the current line. You can also use the [parser library](#parser-library)
-in a .NET application or connect another editor to the [language server](#language-server).
+Edit G-code on the right and watch the tool remove material in the 3D machine
+on the left. Drag the divider to resize the views. The Avalonia editor includes
+syntax highlighting, autocomplete and live error reporting. You can also use the
+[parser library](#parser-library) independently or connect another editor to
+the [language server](#language-server).
 
-![GCode editor suggesting Z after G0 X10 Y5, with the three words explained in the block inspector](docs/images/gcode-editor.png)
+![Drill demo paused after three holes. The current line is teal and the next line is amber.](docs/images/gcode-editor.png)
 
 ## Desktop editor
 
 With the **.NET 11 SDK** installed, run this command from the repository root.
 
 ```sh
-dotnet run --project src/GCode.Editor
+dotnet run --project src/GCode.Editor -c Release
 ```
 
-### Try the built-in example
+### Open a model at startup
 
-The editor opens with this sample and the cursor just after `Y5` on line 2.
+Pass `--model <path>` after the `dotnet run` separator. To start with the
+[example plate](examples/stock.stl) already loaded, run
+
+```sh
+dotnet run --project src/GCode.Editor -c Release -- --model Example.stl
+```
+
+Replace `Example.stl` with an absolute or relative path to your own model.
+Quote paths containing spaces, for example `--model "parts/test plate.stl"`.
+The editor looks in your working directory first. For a bare filename, it
+also checks the application directory, where the build includes `Example.stl`.
+
+The loader identifies ASCII and binary STL by file contents. Unsupported
+formats and unreadable files produce an error before the window opens.
+The drill program stays loaded and paused. Omit `--model` for the rectangular block.
+
+### Drill a hole and retract
+
+The [drill demo](examples/drill.gcode) opens with an 80 × 55 × 15 mm block.
+Press **Play** to drill four holes, or press **Step** four times to follow
+the first plunge and retraction.
 
 ```gcode
 G90
-G0 X10 Y5
-G0 X1 Y2
+G0 X-20 Y-12
+G1 Z-10 F420
+G0 Z6
 ```
 
-1. **Inspect line 2.** The **Block inspector** identifies `G0` as rapid positioning and shows the X and Y coordinates.
-2. **Add a Z coordinate.** Press **Ctrl+Space** or click **Suggest** to open the list shown above. Press **Tab** to accept `Z`, then type `3`. Line 2 now reads `G0 X10 Y5 Z3`.
-3. **Find and fix an error.** Delete the `2` from `Y2` on line 3. **Problems** reports “Expected a decimal value for Y.” Click the message to select `Y`, then type `Y2` to replace it. The error clears.
-4. **Save your work.** Click **Save**, choose a folder and name the file `example.gcode`. Use **Open** to load it again.
+The stock is centered in XY with its top at Z = 0. The virtual tool tip
+starts at (0, 0, 6) mm. After line 4, the tip is back at Z = 6 and the
+hole remains. Rotate the view to look inside.
+
+- **Teal** marks the line in motion. **Amber** marks the next executable line.
+- **Pause** stops mid-move. **Step** finishes the current line or executes the next one.
+- **Rewind** restores the original material. **Replay** starts the program over.
+- The speed selector ranges from 0.25× to 8×. Editing the program or changing the stock or cutter resets the simulation.
+
+### Mill an STL solid
+
+1. Select **Import STL** and open the [chamfered plate](examples/stock.stl). Use a closed ASCII or binary STL with coordinates in millimeters. The importer centers it in XY and moves its top to Z = 0.
+2. Select **Mill demo** to load the [slot program](examples/mill.gcode) and switch to a flat mill. Choose **3** under **Flutes** and press **Play**.
+3. Inspect the channel after the tool lifts. **Setup** lets you change the cutter diameter and cutting length or replace the STL with a new rectangular block.
+
+![A three-flute mill above a closed channel cut into the imported STL plate](docs/images/milled-stock.png)
+
+### Camera
+
+| Action | Control |
+| --- | --- |
+| Rotate | Click and drag |
+| Pan | Ctrl + drag |
+| Zoom in or out | Cmd + drag up or down, or use the scroll wheel |
+| Fit without changing the viewing angle | **Re-center** |
+| Fit and restore the original Z-up orientation | **Reset view** |
+
+### Simulation scope
+
+The [simulation library](src/GCode.Simulation) models a vertical three-axis
+machine. The gold cutting section sweeps a flat cylinder for the mill or a
+cylinder with a tapered point for the drill. The shank and holder never cut.
+One, two or three flutes change the rotating geometry. The swept diameter
+stays the same. The **Removed** counter estimates volume from the removed
+cells. The longest side spans 192 cells, so small features and curved
+surfaces are approximate.
+
+Playback supports modal G0/G1, XY arcs and helices with G2/G3 and relative
+I/J centers, G4 P pauses, G20/G21 units, G90/G91 positioning, and G81 drilling
+with G80, G98 and G99. M2 and M30 end playback. Tool selection is manual.
+The preview removes material whenever the cutting section intersects stock,
+including on rapid moves. It does not model spindle speed, collisions, tool
+changes or controller-specific behavior. It never sends commands to hardware.
+
+### Edit the program
+
+1. In **Drill demo**, click the end of line 2. The **Block inspector** shows the positioning command and its coordinates.
+2. Press **Ctrl+Space** or click **Suggest**. Press **Tab** to accept `Z`, then type `3`. The line now reads `G0 X-20 Y-12 Z3`.
+3. Delete the `3`. Click the message in **Problems** to select the incomplete `Z`, then type `Z3` to replace it.
+4. Click **Save**, choose a folder and name the file `example.gcode`. Use **Open** to load it again.
 
 To try automatic suggestions, type `G9` on a new line. The list includes
 `G90` for absolute positioning and `G91` for incremental positioning.
@@ -62,6 +130,7 @@ AXAML or behaviors for one feature together.
 | --- | --- |
 | Documents | File commands, native pickers, save prompts and close confirmation |
 | Editing | Shared text buffer, caret position, undo, redo and syntax coloring |
+| Machine | Stock, tools, 3D rendering, camera gestures and playback |
 | Completion | Suggestions, replacement edits and keyboard handling |
 | Inspection | Descriptions of the words on the active line |
 | Diagnostics | Debounced syntax checks and navigation to errors |

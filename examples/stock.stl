@@ -1,0 +1,198 @@
+solid chamfered_plate_80x55x15
+  facet normal 0 0 1
+    outer loop
+      vertex -32.5 -27.5 0
+      vertex 32.5 -27.5 0
+      vertex 40 -20 0
+    endloop
+  endfacet
+  facet normal 0 0 1
+    outer loop
+      vertex -32.5 -27.5 0
+      vertex 40 -20 0
+      vertex 40 20 0
+    endloop
+  endfacet
+  facet normal 0 0 1
+    outer loop
+      vertex -32.5 -27.5 0
+      vertex 40 20 0
+      vertex 32.5 27.5 0
+    endloop
+  endfacet
+  facet normal 0 0 1
+    outer loop
+      vertex -32.5 -27.5 0
+      vertex 32.5 27.5 0
+      vertex -32.5 27.5 0
+    endloop
+  endfacet
+  facet normal 0 0 1
+    outer loop
+      vertex -32.5 -27.5 0
+      vertex -32.5 27.5 0
+      vertex -40 20 0
+    endloop
+  endfacet
+  facet normal 0 0 1
+    outer loop
+      vertex -32.5 -27.5 0
+      vertex -40 20 0
+      vertex -40 -20 0
+    endloop
+  endfacet
+  facet normal 0 0 -1
+    outer loop
+      vertex -32.5 -27.5 -15
+      vertex 40 -20 -15
+      vertex 32.5 -27.5 -15
+    endloop
+  endfacet
+  facet normal 0 0 -1
+    outer loop
+      vertex -32.5 -27.5 -15
+      vertex 40 20 -15
+      vertex 40 -20 -15
+    endloop
+  endfacet
+  facet normal 0 0 -1
+    outer loop
+      vertex -32.5 -27.5 -15
+      vertex 32.5 27.5 -15
+      vertex 40 20 -15
+    endloop
+  endfacet
+  facet normal 0 0 -1
+    outer loop
+      vertex -32.5 -27.5 -15
+      vertex -32.5 27.5 -15
+      vertex 32.5 27.5 -15
+    endloop
+  endfacet
+  facet normal 0 0 -1
+    outer loop
+      vertex -32.5 -27.5 -15
+      vertex -40 20 -15
+      vertex -32.5 27.5 -15
+    endloop
+  endfacet
+  facet normal 0 0 -1
+    outer loop
+      vertex -32.5 -27.5 -15
+      vertex -40 -20 -15
+      vertex -40 20 -15
+    endloop
+  endfacet
+  facet normal 0 -1 0
+    outer loop
+      vertex -32.5 -27.5 -15
+      vertex 32.5 -27.5 -15
+      vertex 32.5 -27.5 0
+    endloop
+  endfacet
+  facet normal 0 -1 0
+    outer loop
+      vertex -32.5 -27.5 -15
+      vertex 32.5 -27.5 0
+      vertex -32.5 -27.5 0
+    endloop
+  endfacet
+  facet normal 0.707106781 -0.707106781 0
+    outer loop
+      vertex 32.5 -27.5 -15
+      vertex 40 -20 -15
+      vertex 40 -20 0
+    endloop
+  endfacet
+  facet normal 0.707106781 -0.707106781 0
+    outer loop
+      vertex 32.5 -27.5 -15
+      vertex 40 -20 0
+      vertex 32.5 -27.5 0
+    endloop
+  endfacet
+  facet normal 1 0 0
+    outer loop
+      vertex 40 -20 -15
+      vertex 40 20 -15
+      vertex 40 20 0
+    endloop
+  endfacet
+  facet normal 1 0 0
+    outer loop
+      vertex 40 -20 -15
+      vertex 40 20 0
+      vertex 40 -20 0
+    endloop
+  endfacet
+  facet normal 0.707106781 0.707106781 0
+    outer loop
+      vertex 40 20 -15
+      vertex 32.5 27.5 -15
+      vertex 32.5 27.5 0
+    endloop
+  endfacet
+  facet normal 0.707106781 0.707106781 0
+    outer loop
+      vertex 40 20 -15
+      vertex 32.5 27.5 0
+      vertex 40 20 0
+    endloop
+  endfacet
+  facet normal 0 1 0
+    outer loop
+      vertex 32.5 27.5 -15
+      vertex -32.5 27.5 -15
+      vertex -32.5 27.5 0
+    endloop
+  endfacet
+  facet normal 0 1 0
+    outer loop
+      vertex 32.5 27.5 -15
+      vertex -32.5 27.5 0
+      vertex 32.5 27.5 0
+    endloop
+  endfacet
+  facet normal -0.707106781 0.707106781 0
+    outer loop
+      vertex -32.5 27.5 -15
+      vertex -40 20 -15
+      vertex -40 20 0
+    endloop
+  endfacet
+  facet normal -0.707106781 0.707106781 0
+    outer loop
+      vertex -32.5 27.5 -15
+      vertex -40 20 0
+      vertex -32.5 27.5 0
+    endloop
+  endfacet
+  facet normal -1 0 0
+    outer loop
+      vertex -40 20 -15
+      vertex -40 -20 -15
+      vertex -40 -20 0
+    endloop
+  endfacet
+  facet normal -1 0 0
+    outer loop
+      vertex -40 20 -15
+      vertex -40 -20 0
+      vertex -40 20 0
+    endloop
+  endfacet
+  facet normal -0.707106781 -0.707106781 0
+    outer loop
+      vertex -40 -20 -15
+      vertex -32.5 -27.5 -15
+      vertex -32.5 -27.5 0
+    endloop
+  endfacet
+  facet normal -0.707106781 -0.707106781 0
+    outer loop
+      vertex -40 -20 -15
+      vertex -32.5 -27.5 0
+      vertex -40 -20 0
+    endloop
+  endfacet
+endsolid chamfered_plate_80x55x15

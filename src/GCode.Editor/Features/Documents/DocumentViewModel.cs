@@ -53,6 +53,13 @@ public sealed partial class DocumentViewModel : ObservableObject
 
     public Task<bool> CanCloseAsync() => RunAsync(ConfirmChangesAsync);
 
+    public Task<bool> LoadExampleAsync(string text) => RunAsync(async () =>
+    {
+        if (!await ConfirmChangesAsync()) return false;
+        Replace(text, null);
+        return true;
+    });
+
     private async Task<bool> ConfirmChangesAsync()
     {
         if (!IsModified)
@@ -75,11 +82,16 @@ public sealed partial class DocumentViewModel : ObservableObject
         if (open && path is null)
             return false;
 
-        _document.Text = path is null ? string.Empty : await File.ReadAllTextAsync(path, Utf8);
+        Replace(path is null ? string.Empty : await File.ReadAllTextAsync(path, Utf8), path);
+        return true;
+    }
+
+    private void Replace(string text, string? path)
+    {
+        _document.Text = text;
         _document.UndoStack.ClearAll();
         _document.UndoStack.MarkAsOriginalFile();
         FilePath = path;
-        return true;
     }
 
     private async Task<bool> WriteAsync(bool saveAs)

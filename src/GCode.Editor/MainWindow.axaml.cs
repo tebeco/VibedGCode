@@ -1,13 +1,17 @@
 using Avalonia.Controls;
 using GCode.Editor.Features.Documents;
+using GCode.Simulation;
 
 namespace GCode.Editor;
 
 public partial class MainWindow : Window
 {
-    public MainWindow()
+    public MainWindow() : this(null) { }
+
+    public MainWindow(StockModel? initialModel)
     {
         InitializeComponent();
-        DataContext = new WorkspaceViewModel(new DocumentDialogs(this));
+        var dialogs = new DocumentDialogs(this);
+        DataContext = new WorkspaceViewModel(dialogs, dialogs.OpenStockAsync, initialModel);
     }
 }

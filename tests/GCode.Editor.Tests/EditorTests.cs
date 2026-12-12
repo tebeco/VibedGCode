@@ -62,7 +62,7 @@ public sealed class EditorTests(EditorSession session)
     public Task Sample_renders_distinct_colors_and_inspects_the_current_block() => session.Run((window, editor) =>
     {
         Assert.False(editor.IsModified);
-        Assert.Equal(3, editor.LineCount);
+        Assert.Contains("G1 Z-10", editor.Text);
         var line = editor.TextArea.TextView.GetVisualLine(2)!;
         var colors = line.Elements.Select(e => e.TextRunProperties.ForegroundBrush).Distinct();
         Assert.True(colors.Count() >= 3);
@@ -122,9 +122,9 @@ public sealed class EditorTests(EditorSession session)
     {
         Press(window, PhysicalKey.Space, RawInputModifiers.Control);
         ClickFirstRow(window, "Suggestions");
-        Assert.Equal("G0 X10 Y5 Z", editor.Document.GetText(editor.Document.GetLineByNumber(2)));
+        Assert.Equal("G0 X-20 Y-12 Z", editor.Document.GetText(editor.Document.GetLineByNumber(2)));
         window.KeyTextInput("3");
-        Assert.Equal("G0 X10 Y5 Z3", editor.Document.GetText(editor.Document.GetLineByNumber(2)));
+        Assert.Equal("G0 X-20 Y-12 Z3", editor.Document.GetText(editor.Document.GetLineByNumber(2)));
     });
 
     [Fact]

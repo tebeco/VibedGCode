@@ -3,6 +3,7 @@
     <Project Path="src/GCode.Editor/GCode.Editor.csproj" />
     <Project Path="src/GCode.Language/GCode.Language.csproj" />
     <Project Path="src/GCode.LanguageServer/GCode.LanguageServer.csproj" />
+    <Project Path="src/GCode.Simulation/GCode.Simulation.csproj" />
     <Project Path="src/GCode/GCode.csproj" />
   </Folder>
   <Folder Name="/tests/">

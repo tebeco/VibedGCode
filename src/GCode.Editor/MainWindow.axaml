@@ -4,10 +4,12 @@
         xmlns:vm="clr-namespace:GCode.Editor"
         xmlns:i="clr-namespace:Avalonia.Xaml.Interactivity;assembly=Xaml.Behaviors.Interactivity"
         xmlns:files="clr-namespace:GCode.Editor.Features.Documents"
+        xmlns:machine="clr-namespace:GCode.Editor.Features.Machine"
+        xmlns:sim="clr-namespace:GCode.Simulation;assembly=GCode.Simulation"
         xmlns:editing="clr-namespace:GCode.Editor.Features.Editing"
         xmlns:complete="clr-namespace:GCode.Editor.Features.Completion"
         x:Class="GCode.Editor.MainWindow" x:DataType="vm:WorkspaceViewModel"
-        Title="{Binding Files.Title}" Width="1060" Height="680" MinWidth="780" MinHeight="460"
+        Title="{Binding Files.Title}" Width="1280" Height="820" MinWidth="1000" MinHeight="640"
         Background="#11151C" Foreground="#E1E7F0" FontSize="13">
   <i:Interaction.Behaviors>
     <files:DocumentWindowBehavior />
@@ -127,6 +129,11 @@
           <Button Classes="tool" x:Name="RedoButton" Command="{Binding Editing.RedoCommand}" ToolTip.Tip="Redo" AutomationProperties.Name="Redo">
             <Path Data="M12,0 L17,5 12,10 M17,5 H7 A6,6 0 0 0 7,17 H13" />
           </Button>
+          <Border Classes="divider" />
+          <Button Classes="tool" Content="Drill demo" Command="{Binding LoadExampleCommand}"
+                  CommandParameter="{x:Static sim:CutterKind.Drill}" />
+          <Button Classes="tool" x:Name="MillDemo" Content="Mill demo" Command="{Binding LoadExampleCommand}"
+                  CommandParameter="{x:Static sim:CutterKind.Mill}" />
         </StackPanel>
         <Button Grid.Column="2" Classes="tool" Command="{Binding Completion.SuggestCommand}" Background="#233D40"
                 Foreground="#7FECD6" ToolTip.Tip="Show completions (Ctrl+Space)">
@@ -138,12 +145,23 @@
       </Grid>
     </Border>
 
-    <Grid Grid.Row="1" ColumnDefinitions="*,282">
-      <Grid RowDefinitions="42,*">
+    <Grid Grid.Row="1">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="58*" MinWidth="555" />
+        <ColumnDefinition Width="5" />
+        <ColumnDefinition Width="42*" MinWidth="400" />
+      </Grid.ColumnDefinitions>
+      <machine:MachinePane DataContext="{Binding Machine}" />
+      <GridSplitter Grid.Column="1" Background="#2C3543" ResizeDirection="Columns" />
+      <Grid Grid.Column="2" RowDefinitions="42,*,184">
         <Border Background="#161C25" BorderBrush="#2C3543" BorderThickness="0,0,0,1" Padding="20,0">
           <DockPanel VerticalAlignment="Center">
             <TextBlock Text="&lt;/&gt;" Foreground="#59DDC3" FontWeight="Bold" Margin="0,0,10,0" />
-            <TextBlock DockPanel.Dock="Right" IsVisible="{Binding Files.IsModified}" Text="Unsaved" Classes="muted" />
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="14" Margin="10,0,0,0">
+              <TextBlock IsVisible="{Binding Files.IsModified}" Text="Unsaved" Classes="muted" />
+              <TextBlock Text="{Binding Machine.LineLabel}" Foreground="#59DDC3" />
+              <TextBlock Text="{Binding Machine.NextLabel}" Foreground="#FFBB5C" />
+            </StackPanel>
             <TextBlock Text="{Binding Files.FileName}" TextTrimming="CharacterEllipsis" FontWeight="Medium" />
           </DockPanel>
         </Border>
@@ -157,7 +175,7 @@
               <edit:TextEditorOptions HighlightCurrentLine="True" LineHeightFactor="1.5" />
             </edit:TextEditor.Options>
             <i:Interaction.Behaviors>
-              <editing:EditingBehavior>
+              <editing:EditingBehavior ActiveLineBrush="#59DDC3" NextLineBrush="#FFBB5C">
                 <editing:EditingBehavior.Colorizer>
                   <editing:GCodeColorizer GCommand="#74BBFF" MCommand="#C4A0FF" Parameter="#59DDC3"
                                           Number="#FFCA85" Comment="#8292A7" Error="#FF9090" />
@@ -175,40 +193,40 @@
                      ScrollViewer.HorizontalScrollBarVisibility="Disabled" ItemTemplate="{StaticResource CompletionItem}" />
           </Border>
         </Grid>
-      </Grid>
-
-      <Border Grid.Column="1" Background="#161C25" BorderBrush="#2C3543" BorderThickness="1,0,0,0">
-        <Grid RowDefinitions="42,*,Auto,*">
-          <Border Padding="18,0" BorderBrush="#2C3543" BorderThickness="0,0,0,1">
-            <DockPanel VerticalAlignment="Center">
-              <TextBlock Text="Block inspector" FontWeight="SemiBold" />
-              <TextBlock Text="{Binding Editing.Line, StringFormat='Line {0}'}" Classes="muted" HorizontalAlignment="Right" />
-            </DockPanel>
-          </Border>
-          <ScrollViewer Grid.Row="1" Padding="18,15">
-            <StackPanel>
-              <ItemsControl x:Name="WordList" ItemsSource="{Binding Inspector.Words}" ItemTemplate="{StaticResource InspectionItem}" />
-              <TextBlock Text="{Binding Inspector.Error}" Foreground="#FF9F9F" TextWrapping="Wrap" />
-              <TextBlock Text="No words on this line" Classes="muted" IsVisible="{Binding Inspector.IsEmpty}" />
-            </StackPanel>
-          </ScrollViewer>
-          <Border Grid.Row="2" BorderBrush="#2C3543" BorderThickness="0,1" Padding="18,12">
-            <DockPanel>
-              <TextBlock Text="Problems" FontWeight="SemiBold" />
-              <TextBlock Text="{Binding Problems.Items.Count}" Classes="muted" HorizontalAlignment="Right" />
-            </DockPanel>
-          </Border>
-          <Grid Grid.Row="3">
-            <ListBox x:Name="Problems" Background="Transparent" Margin="4,8" ItemsSource="{Binding Problems.Items}"
-                     ScrollViewer.HorizontalScrollBarVisibility="Disabled" ItemTemplate="{StaticResource DiagnosticsItem}" />
-            <StackPanel IsVisible="{Binding !Problems.Items.Count}" Orientation="Horizontal" Spacing="9" Margin="18,16" VerticalAlignment="Top">
-              <Path Data="M1,7 L5,11 L14,2" Stroke="#59DDC3" StrokeThickness="1.8"
-                    StrokeLineCap="Round" StrokeJoin="Round" VerticalAlignment="Center" />
-              <TextBlock Text="No syntax errors" Foreground="#BBC8D9" />
-            </StackPanel>
+        <Border Grid.Row="2" Background="#161C25" BorderBrush="#2C3543" BorderThickness="0,1,0,0">
+          <Grid RowDefinitions="40,*" ColumnDefinitions="*,1,*">
+            <Border Grid.Column="1" Grid.RowSpan="2" Background="#2C3543" />
+            <Border Padding="18,0" BorderBrush="#2C3543" BorderThickness="0,0,0,1">
+              <DockPanel VerticalAlignment="Center">
+                <TextBlock Text="Block inspector" FontWeight="SemiBold" />
+                <TextBlock Text="{Binding Editing.Line, StringFormat='Line {0}'}" Classes="muted" HorizontalAlignment="Right" />
+              </DockPanel>
+            </Border>
+            <ScrollViewer Grid.Row="1" Padding="16,10">
+              <StackPanel>
+                <ItemsControl x:Name="WordList" ItemsSource="{Binding Inspector.Words}" ItemTemplate="{StaticResource InspectionItem}" />
+                <TextBlock Text="{Binding Inspector.Error}" Foreground="#FF9F9F" TextWrapping="Wrap" />
+                <TextBlock Text="No words on this line" Classes="muted" IsVisible="{Binding Inspector.IsEmpty}" />
+              </StackPanel>
+            </ScrollViewer>
+            <Border Grid.Column="2" BorderBrush="#2C3543" BorderThickness="0,0,0,1" Padding="18,12">
+              <DockPanel>
+                <TextBlock Text="Problems" FontWeight="SemiBold" />
+                <TextBlock Text="{Binding Problems.Items.Count}" Classes="muted" HorizontalAlignment="Right" />
+              </DockPanel>
+            </Border>
+            <Grid Grid.Column="2" Grid.Row="1">
+              <ListBox x:Name="Problems" Background="Transparent" Margin="4,8" ItemsSource="{Binding Problems.Items}"
+                       ScrollViewer.HorizontalScrollBarVisibility="Disabled" ItemTemplate="{StaticResource DiagnosticsItem}" />
+              <StackPanel IsVisible="{Binding !Problems.Items.Count}" Orientation="Horizontal" Spacing="9" Margin="14,12" VerticalAlignment="Top">
+                <Path Data="M1,7 L5,11 L14,2" Stroke="#59DDC3" StrokeThickness="1.8"
+                      StrokeLineCap="Round" StrokeJoin="Round" VerticalAlignment="Center" />
+                <TextBlock Text="No syntax errors" Foreground="#BBC8D9" />
+              </StackPanel>
+            </Grid>
           </Grid>
-        </Grid>
-      </Border>
+        </Border>
+      </Grid>
     </Grid>
 
     <Border Grid.Row="2" Background="#1B222D" BorderBrush="#2C3543" BorderThickness="0,1,0,0" Padding="18,8">

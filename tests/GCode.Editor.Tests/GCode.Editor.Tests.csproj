@@ -14,6 +14,8 @@
   </ItemGroup>
 
   <ItemGroup>
+    <None Include="../../examples/stock.stl" CopyToOutputDirectory="PreserveNewest" Link="stock.stl" />
+    <None Include="../../examples/mill.gcode" CopyToOutputDirectory="PreserveNewest" Link="mill.gcode" />
     <ProjectReference Include="..\..\src\GCode.Editor\GCode.Editor.csproj" />
   </ItemGroup>
 </Project>

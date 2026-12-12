@@ -1,8 +1,10 @@
 using System.ComponentModel;
 using Avalonia.Controls;
+using Avalonia.Media;
 using Avalonia.Xaml.Interactivity;
 using AvaloniaEdit;
 using GCode.Editor.Features.Documents;
+using GCode.Editor.Features.Machine;
 
 namespace GCode.Editor.Features.Editing;
 
@@ -10,6 +12,9 @@ namespace GCode.Editor.Features.Editing;
 public sealed class EditingBehavior : Behavior<TextEditor>
 {
     public GCodeColorizer Colorizer { get; set; } = null!;
+    public IBrush ActiveLineBrush { get; set; } = Brush.Parse("#59DDC3");
+    public IBrush NextLineBrush { get; set; } = Brush.Parse("#FFBB5C");
+    private PlaybackLineRenderer _playback = null!;
     private WorkspaceViewModel _workspace = null!;
     private Window _window = null!;
 
@@ -19,6 +24,9 @@ public sealed class EditingBehavior : Behavior<TextEditor>
         _workspace = (WorkspaceViewModel)editor.DataContext!;
         var area = editor.TextArea;
         area.TextView.LineTransformers.Add(Colorizer);
+        _playback = new PlaybackLineRenderer(_workspace.Machine, ActiveLineBrush, NextLineBrush);
+        area.TextView.BackgroundRenderers.Add(_playback);
+        _workspace.Machine.PropertyChanged += FollowPlayback;
         editor.CaretOffset = _workspace.Editing.Offset;
         area.Caret.PositionChanged += CaretMoved;
         _workspace.Editing.SelectionRequested += Select;
@@ -32,6 +40,8 @@ public sealed class EditingBehavior : Behavior<TextEditor>
     {
         var area = AssociatedObject!.TextArea;
         area.TextView.LineTransformers.Remove(Colorizer);
+        area.TextView.BackgroundRenderers.Remove(_playback);
+        _workspace.Machine.PropertyChanged -= FollowPlayback;
         area.Caret.PositionChanged -= CaretMoved;
         _workspace.Editing.SelectionRequested -= Select;
         _workspace.Problems.PropertyChanged -= MarkProblems;
@@ -43,6 +53,25 @@ public sealed class EditingBehavior : Behavior<TextEditor>
 
     private void CaretMoved(object? sender, EventArgs e) =>
         _workspace.Editing.UpdateCursor(AssociatedObject!.CaretOffset);
+
+    private void FollowPlayback(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is not (nameof(MachineViewModel.ActiveLine) or nameof(MachineViewModel.NextLine)))
+            return;
+
+        var editor = AssociatedObject!;
+        var view = editor.TextArea.TextView;
+        view.InvalidateVisual();
+        var machine = _workspace.Machine;
+        if ((!machine.IsPlaying && machine.Progress == 0) ||
+            (machine.ActiveLine ?? machine.NextLine) is not int line || line > editor.LineCount)
+            return;
+
+        var row = view.GetVisualLine(line);
+        if (row is null || row.VisualTop < view.VerticalOffset ||
+            row.VisualTop + row.Height > view.VerticalOffset + view.Bounds.Height)
+            editor.ScrollToLine(line);
+    }
 
     private void MarkProblems(object? sender, PropertyChangedEventArgs e)
     {

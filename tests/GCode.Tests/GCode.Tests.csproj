@@ -16,5 +16,6 @@
     <ProjectReference Include="..\..\src\GCode\GCode.csproj" />
     <ProjectReference Include="..\..\src\GCode.Language\GCode.Language.csproj" />
     <ProjectReference Include="..\..\src\GCode.LanguageServer\GCode.LanguageServer.csproj" />
+    <ProjectReference Include="../../src/GCode.Simulation/GCode.Simulation.csproj" />
   </ItemGroup>
 </Project>

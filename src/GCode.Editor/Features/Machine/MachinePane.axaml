@@ -1,0 +1,172 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:i="clr-namespace:Avalonia.Xaml.Interactivity;assembly=Xaml.Behaviors.Interactivity"
+             xmlns:m="clr-namespace:GCode.Editor.Features.Machine"
+             x:Class="GCode.Editor.Features.Machine.MachinePane" x:DataType="m:MachineViewModel">
+  <UserControl.Styles>
+    <Style Selector="ComboBox">
+      <Setter Property="FontSize" Value="13" />
+      <Setter Property="Padding" Value="9,5" />
+      <Setter Property="MinHeight" Value="32" />
+      <Setter Property="CornerRadius" Value="5" />
+    </Style>
+    <Style Selector="NumericUpDown">
+      <Setter Property="Minimum" Value="1" />
+      <Setter Property="Maximum" Value="500" />
+      <Setter Property="FormatString" Value="0.##" />
+      <Setter Property="ClipValueToMinMax" Value="True" />
+      <Setter Property="FontSize" Value="13" />
+    </Style>
+    <Style Selector="Button.action">
+      <Setter Property="Background" Value="#233D40" />
+      <Setter Property="Foreground" Value="#7FECD6" />
+      <Setter Property="CornerRadius" Value="5" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="TextBlock.caption">
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="Foreground" Value="#ABBACE" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+  </UserControl.Styles>
+  <Grid RowDefinitions="42,*,Auto,Auto" Background="#161C25" IsEnabled="{Binding !IsLoading}">
+    <Border BorderBrush="#2C3543" BorderThickness="0,0,0,1" Padding="16,0,8,0">
+      <Grid ColumnDefinitions="Auto,*,Auto,Auto">
+        <StackPanel Orientation="Horizontal" Spacing="9" VerticalAlignment="Center">
+          <Path Stroke="#59DDC3" StrokeThickness="1.5" StrokeJoin="Round"
+                Data="M1 5 L9 1 17 5 17 14 9 18 1 14 Z M1 5 L9 9 17 5 M9 9 V18" />
+          <TextBlock Text="Machine" FontWeight="SemiBold" VerticalAlignment="Center" />
+        </StackPanel>
+        <TextBlock Grid.Column="1" Text="{Binding StockName}" Classes="caption" Margin="14,0,6,0"
+                   TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding StockName}" />
+        <Button Grid.Column="2" Classes="tool" Command="{Binding CenterCommand}" x:Name="CenterView"
+                ToolTip.Tip="Fit the stock and tool without rotating">
+          <StackPanel Orientation="Horizontal" Spacing="7">
+            <Path Data="M6,1 H1 V6 M12,1 H17 V6 M6,17 H1 V12 M12,17 H17 V12 M6,9 H12 M9,6 V12" />
+            <TextBlock Text="Re-center" />
+          </StackPanel>
+        </Button>
+        <Button Grid.Column="3" Classes="tool" Command="{Binding ResetViewCommand}" x:Name="ResetView"
+                ToolTip.Tip="Restore the Z-up view and fit the machine">
+          <StackPanel Orientation="Horizontal" Spacing="7">
+            <Path Data="M1,1 V7 H7 M1,7 A8,8 0 1 1 2,14" />
+            <TextBlock Text="Reset view" />
+          </StackPanel>
+        </Button>
+      </Grid>
+    </Border>
+
+    <Grid Grid.Row="1" Background="#101720" ClipToBounds="True">
+      <Image x:Name="MachineViewport" Stretch="Fill" Cursor="Hand" RenderOptions.BitmapInterpolationMode="HighQuality"
+             AutomationProperties.Name="3D stock and spindle">
+        <i:Interaction.Behaviors>
+          <m:ViewportBehavior />
+        </i:Interaction.Behaviors>
+      </Image>
+      <Grid IsHitTestVisible="False" Margin="16,12" VerticalAlignment="Top" ColumnDefinitions="*,Auto">
+        <TextBlock Text="{Binding Coordinates}" FontFamily="Menlo,Consolas,DejaVu Sans Mono,monospace"
+                   Foreground="#C3D2E5" FontSize="12" />
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
+          <TextBlock Text="Removed" Classes="muted" />
+          <TextBlock Text="{Binding Removed}" Foreground="#59DDC3" FontSize="12" />
+        </StackPanel>
+      </Grid>
+      <Canvas Width="88" Height="88" IsHitTestVisible="False" HorizontalAlignment="Left"
+              VerticalAlignment="Bottom" Margin="12,0,0,12">
+        <Canvas.Styles>
+          <Style Selector="Line">
+            <Setter Property="StartPoint" Value="44,44" />
+            <Setter Property="StrokeThickness" Value="2" />
+          </Style>
+          <Style Selector="TextBlock">
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Background" Value="#101720" />
+          </Style>
+        </Canvas.Styles>
+        <Line EndPoint="{Binding AxisX}" Stroke="#FF907E" />
+        <Line EndPoint="{Binding AxisY}" Stroke="#59DDC3" />
+        <Line EndPoint="{Binding AxisZ}" Stroke="#74BBFF" />
+        <TextBlock Canvas.Left="{Binding AxisX.X}" Canvas.Top="{Binding AxisX.Y}" Text="X" Foreground="#FF907E" Margin="-4,-7" />
+        <TextBlock Canvas.Left="{Binding AxisY.X}" Canvas.Top="{Binding AxisY.Y}" Text="Y" Foreground="#59DDC3" Margin="-4,-7" />
+        <TextBlock Canvas.Left="{Binding AxisZ.X}" Canvas.Top="{Binding AxisZ.Y}" Text="Z" Foreground="#74BBFF" Margin="-4,-7" />
+        <Ellipse Canvas.Left="41" Canvas.Top="41" Width="6" Height="6" Fill="White" />
+      </Canvas>
+      <TextBlock Text="Drag to rotate    ·    Ctrl + drag to pan    ·    Cmd + drag or scroll to zoom"
+                 Classes="muted" IsHitTestVisible="False" HorizontalAlignment="Right"
+                 VerticalAlignment="Bottom" Margin="0,0,16,12" FontSize="11" />
+
+      <Border IsVisible="{Binding SetupOpen}" Background="#FC1B2431" CornerRadius="9" BorderBrush="#405066"
+              BorderThickness="1" Padding="18" Margin="12" HorizontalAlignment="Center" VerticalAlignment="Center"
+              BoxShadow="0 8 26 0 #80000000" Width="462">
+        <StackPanel Spacing="10">
+          <DockPanel>
+            <TextBlock Text="Rectangular stock · mm" FontWeight="SemiBold" VerticalAlignment="Center" />
+            <ToggleButton IsChecked="{Binding SetupOpen, Mode=TwoWay}" HorizontalAlignment="Right"
+                          Content="Close" Padding="10,4" />
+          </DockPanel>
+          <Grid ColumnDefinitions="*,*,*,Auto" ColumnSpacing="9" RowDefinitions="Auto,Auto" RowSpacing="5">
+            <TextBlock Text="Width (X)" Classes="caption" />
+            <TextBlock Text="Depth (Y)" Classes="caption" Grid.Column="1" />
+            <TextBlock Text="Height (Z)" Classes="caption" Grid.Column="2" />
+            <NumericUpDown Grid.Row="1" Value="{Binding Width, Mode=TwoWay}" />
+            <NumericUpDown Grid.Row="1" Grid.Column="1" Value="{Binding Depth, Mode=TwoWay}" />
+            <NumericUpDown Grid.Row="1" Grid.Column="2" Value="{Binding Thickness, Mode=TwoWay}" />
+            <Button Grid.Row="1" Grid.Column="3" Content="New block" Classes="action" Command="{Binding CreateBlockCommand}" />
+          </Grid>
+          <TextBlock Text="Cutting section · mm" FontWeight="SemiBold" Margin="0,5,0,0" />
+          <Grid ColumnDefinitions="*,*,Auto" RowDefinitions="Auto,Auto" RowSpacing="5" ColumnSpacing="9">
+            <TextBlock Text="Diameter" Classes="caption" />
+            <TextBlock Grid.Column="1" Text="Cutting length" Classes="caption" />
+            <NumericUpDown Grid.Row="1" Value="{Binding Diameter, Mode=TwoWay}" Minimum="0.5" Maximum="60" Increment="0.5" />
+            <NumericUpDown Grid.Row="1" Grid.Column="1" Value="{Binding Length, Mode=TwoWay}" Maximum="150" />
+            <Button Grid.Row="1" Grid.Column="2" Content="Apply tool" Classes="action" Command="{Binding ApplyToolCommand}" />
+          </Grid>
+          <TextBlock Classes="muted" Text="Stock and tool changes rewind playback and restore the material." />
+        </StackPanel>
+      </Border>
+      <Border IsVisible="{Binding IsLoading}" Background="#CC101720">
+        <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" Text="Reading STL…" />
+      </Border>
+      <Border Background="#432C32" IsVisible="{Binding HasError}" VerticalAlignment="Bottom" Padding="15,9">
+        <TextBlock Text="{Binding Error}" Foreground="#FFB5AE" TextWrapping="Wrap" />
+      </Border>
+    </Grid>
+
+    <Border Grid.Row="2" BorderBrush="#2C3543" BorderThickness="0,1" Padding="12,10">
+      <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto,Auto,Auto" ColumnSpacing="9">
+        <ToggleButton Content="Setup" IsChecked="{Binding SetupOpen, Mode=TwoWay}" ToolTip.Tip="Block size and tool dimensions" />
+        <Button Grid.Column="1" Content="Import STL" Command="{Binding ImportStlCommand}" />
+        <TextBlock Grid.Column="2" Text="{Binding StockSize}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding StockSize}" Classes="caption" />
+        <ComboBox Grid.Column="3" ItemsSource="{Binding Kinds}" SelectedItem="{Binding Kind, Mode=TwoWay}"
+                  AutomationProperties.Name="Tool type" MinWidth="82" />
+        <TextBlock Grid.Column="4" Classes="caption" Text="Flutes" />
+        <ComboBox Grid.Column="5" ItemsSource="{Binding FluteCounts}" SelectedItem="{Binding Flutes, Mode=TwoWay}"
+                  AutomationProperties.Name="Cutting edges" MinWidth="58" />
+        <TextBlock Grid.Column="6" Text="{Binding ToolSize}" Classes="caption" ToolTip.Tip="Diameter × cutting length" />
+      </Grid>
+    </Border>
+    <Grid Grid.Row="3" ColumnDefinitions="Auto,Auto,Auto,*,Auto" Margin="12,11" ColumnSpacing="8">
+      <Button x:Name="PlayButton" Background="#59DDC3" Foreground="#102625" CornerRadius="6" FontWeight="SemiBold"
+              Width="100" HorizontalContentAlignment="Center" Command="{Binding PlayCommand}">
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <Path Data="M0 0 L11 7 0 14 Z" Fill="#102625" IsVisible="{Binding !IsPlaying}" VerticalAlignment="Center" />
+          <Path Data="M0 0 H4 V14 H0 Z M7 0 H11 V14 H7 Z" Fill="#102625" IsVisible="{Binding IsPlaying}" VerticalAlignment="Center" />
+          <TextBlock Text="{Binding PlayLabel}" />
+        </StackPanel>
+      </Button>
+      <Button Grid.Column="1" Classes="tool" Command="{Binding StepCommand}" Content="Step" ToolTip.Tip="Finish one source line" />
+      <Button Grid.Column="2" Classes="tool" Command="{Binding RewindCommand}" Content="Rewind" ToolTip.Tip="Restore the original stock" />
+      <ProgressBar Grid.Column="3" Minimum="0" Maximum="1" Value="{Binding Progress, Mode=OneWay}" Foreground="#59DDC3"
+                   VerticalAlignment="Center" Background="#334255" Height="5" Margin="6,0,10,0" />
+      <ComboBox Grid.Column="4" ItemsSource="{Binding Speeds}" SelectedItem="{Binding Speed, Mode=TwoWay}"
+                MinWidth="86" AutomationProperties.Name="Playback speed">
+        <ComboBox.ItemTemplate>
+          <DataTemplate x:DataType="x:Double">
+            <TextBlock Text="{Binding StringFormat='{}{0}×'}" />
+          </DataTemplate>
+        </ComboBox.ItemTemplate>
+      </ComboBox>
+    </Grid>
+  </Grid>
+</UserControl>

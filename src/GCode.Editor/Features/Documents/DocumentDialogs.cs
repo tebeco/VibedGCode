@@ -21,6 +21,16 @@ public sealed class DocumentDialogs(Window owner) : IDocumentDialogs
         return LocalPath(file);
     }
 
+    public async Task<string?> OpenStockAsync()
+    {
+        using var file = (await owner.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            Title = "Import STL stock",
+            FileTypeFilter = [new FilePickerFileType("STL solid") { Patterns = ["*.stl", "*.STL"] }]
+        })).FirstOrDefault();
+        return LocalPath(file);
+    }
+
     public async Task<string?> SavePathAsync(string suggestedName)
     {
         using var file = await owner.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions

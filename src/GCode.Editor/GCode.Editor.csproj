@@ -5,10 +5,16 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+    <RunWorkingDirectory>$(MSBuildStartupDirectory)</RunWorkingDirectory>
   </PropertyGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="../../examples/drill.gcode" LogicalName="drill.gcode" />
+    <EmbeddedResource Include="../../examples/mill.gcode" LogicalName="mill.gcode" />
+    <None Include="../../examples/stock.stl" Link="Example.stl"
+          CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <ProjectReference Include="../GCode.Language/GCode.Language.csproj" />
+    <ProjectReference Include="../GCode.Simulation/GCode.Simulation.csproj" />
     <PackageReference Include="Avalonia.Desktop" Version="12.2.1" />
     <PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.1" />
     <PackageReference Include="Avalonia.Fonts.Inter" Version="12.2.1" />
