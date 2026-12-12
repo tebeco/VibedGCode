@@ -1,0 +1,12 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:view="clr-namespace:AvaloniaEdit.Rendering;assembly=AvaloniaEdit"
+        xmlns:area="clr-namespace:AvaloniaEdit.Editing;assembly=AvaloniaEdit">
+  <Style Selector="view|TextView">
+    <Setter Property="CurrentLineBackground" Value="#1D2937" />
+    <Setter Property="CurrentLineBorder" Value="{x:Null}" />
+  </Style>
+  <Style Selector="area|TextArea">
+    <Setter Property="CaretBrush" Value="#82E6CE" />
+  </Style>
+</Styles>

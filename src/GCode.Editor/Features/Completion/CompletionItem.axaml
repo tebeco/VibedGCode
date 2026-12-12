@@ -1,0 +1,15 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:lang="clr-namespace:GCode.Language;assembly=GCode.Language"
+                    xmlns:vm="clr-namespace:GCode.Editor">
+  <DataTemplate x:Key="CompletionItem" x:DataType="lang:CodeCompletion">
+    <Button Classes="row" Command="{Binding $parent[Window].((vm:WorkspaceViewModel)DataContext).Completion.AcceptCommand}"
+            CommandParameter="{Binding}">
+      <Grid ColumnDefinitions="62,*">
+        <TextBlock Text="{Binding Label}" Foreground="#81E7D5" FontWeight="SemiBold" />
+        <TextBlock Grid.Column="1" Text="{Binding Detail}" Foreground="#E1E7F0" FontSize="12"
+                 TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+      </Grid>
+    </Button>
+  </DataTemplate>
+</ResourceDictionary>

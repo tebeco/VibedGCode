@@ -1,0 +1,14 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:lang="clr-namespace:GCode.Language;assembly=GCode.Language"
+                    xmlns:vm="clr-namespace:GCode.Editor">
+  <DataTemplate x:Key="DiagnosticsItem" x:DataType="lang:CodeDiagnostic">
+    <Button Classes="row" Command="{Binding $parent[Window].((vm:WorkspaceViewModel)DataContext).Problems.GoToCommand}"
+            CommandParameter="{Binding}">
+      <StackPanel Spacing="4">
+        <TextBlock Text="{Binding Message}" TextWrapping="Wrap" Foreground="#FF9F9F" />
+        <TextBlock Text="{Binding Location}" Classes="muted" />
+      </StackPanel>
+    </Button>
+  </DataTemplate>
+</ResourceDictionary>

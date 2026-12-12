@@ -1,0 +1,23 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:docs="clr-namespace:GCode.Editor.Features.Documents"
+        x:Class="GCode.Editor.Features.Documents.DocumentPrompt"
+        x:DataType="docs:DocumentPromptViewModel"
+        Title="{Binding Title}" Width="420" SizeToContent="Height"
+        CanResize="False" WindowStartupLocation="CenterOwner">
+  <StackPanel Margin="22" Spacing="20">
+    <TextBlock Text="{Binding Message}" TextWrapping="Wrap" />
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8"
+                IsVisible="{Binding IsConfirmation}">
+      <Button Content="Cancel" IsCancel="True" Command="{Binding ChooseCommand}"
+              CommandParameter="{x:Static docs:SaveChoice.Cancel}" />
+      <Button Content="Discard" Command="{Binding ChooseCommand}"
+              CommandParameter="{x:Static docs:SaveChoice.Discard}" />
+      <Button Content="Save" IsDefault="True" Classes="accent" Command="{Binding ChooseCommand}"
+              CommandParameter="{x:Static docs:SaveChoice.Save}" />
+    </StackPanel>
+    <Button Content="OK" IsDefault="True" IsCancel="True" HorizontalAlignment="Right"
+            IsVisible="{Binding !IsConfirmation}" Command="{Binding ChooseCommand}"
+            CommandParameter="{x:Static docs:SaveChoice.Cancel}" />
+  </StackPanel>
+</Window>

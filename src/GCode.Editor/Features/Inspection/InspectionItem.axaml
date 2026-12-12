@@ -1,0 +1,14 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:inspect="clr-namespace:GCode.Editor.Features.Inspection">
+  <DataTemplate x:Key="InspectionItem" x:DataType="inspect:InspectedWord">
+    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12" Margin="0,0,0,11">
+      <Border Background="#222D3C" CornerRadius="5" Padding="8,5" MinWidth="56" MaxWidth="125">
+        <TextBlock Classes="word" Classes.g="{Binding IsG}" Classes.m="{Binding IsM}"
+                   Text="{Binding Token}" TextWrapping="Wrap" HorizontalAlignment="Center"
+                   FontFamily="Menlo,Cascadia Mono,Consolas,DejaVu Sans Mono,monospace" />
+      </Border>
+      <TextBlock Grid.Column="1" Text="{Binding Description}" TextWrapping="Wrap" VerticalAlignment="Center" />
+    </Grid>
+  </DataTemplate>
+</ResourceDictionary>

@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/GCode.Editor/GCode.Editor.csproj" />
+    <Project Path="src/GCode.Language/GCode.Language.csproj" />
+    <Project Path="src/GCode.LanguageServer/GCode.LanguageServer.csproj" />
+    <Project Path="src/GCode/GCode.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/GCode.Editor.Tests/GCode.Editor.Tests.csproj" />
+    <Project Path="tests/GCode.Tests/GCode.Tests.csproj" />
+  </Folder>
+</Solution>
